@@ -29,12 +29,14 @@
     opacity:0;animation:rise 1.4s cubic-bezier(.2,.7,.1,1) .7s forwards}
   @keyframes rise{from{opacity:0;transform:translateY(24px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
   @keyframes fade{to{opacity:1}}
-  .corner{position:fixed;top:22px;right:24px;z-index:3;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 14px;border-radius:999px;
+  .links{position:fixed;top:22px;right:24px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+  .corner{display:flex;align-items:center;gap:10px;padding:10px 16px 10px 14px;border-radius:999px;
     color:var(--ink);text-decoration:none;font-size:14px;letter-spacing:.04em;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);
     backdrop-filter:blur(8px);transition:border-color .3s, background .3s, transform .3s;opacity:0;animation:fade .8s ease 1.6s forwards}
   .corner:hover{border-color:rgba(111,216,255,.6);background:rgba(111,216,255,.08);transform:translateY(-1px)}
   .corner .dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#ff8fb3,#6fd8ff);box-shadow:0 0 12px rgba(111,216,255,.7)}
   .corner .arr{color:var(--acc)}
+  .corner + .corner{animation-delay:1.75s}
   footer{position:fixed;left:0;right:0;bottom:20px;z-index:3;text-align:center;opacity:0;animation:fade .8s ease 1.9s forwards}
   footer a{color:var(--dim);text-decoration:none;font-size:13px;letter-spacing:.18em;transition:color .3s}
   footer a:hover{color:var(--acc)}
@@ -45,7 +47,10 @@
 <canvas id="c"></canvas>
 <div class="vignette"></div>
 
-<a class="corner" href="https://graytag.github.io/brain-vs-chips/" title="Presentation"><span class="dot"></span>Brain Versus Chips <span class="arr">↗</span></a>
+<nav class="links">
+  <a class="corner" href="https://graytag.github.io/brain-vs-chips/" title="Presentation"><span class="dot"></span>Brain Versus Chips <span class="arr">↗</span></a>
+  <a class="corner" href="https://graytag.github.io/evolutionary-front/" title="Presentation"><span class="dot"></span>Evolutionary Front <span class="arr">↗</span></a>
+</nav>
 
 <main>
   <div class="frame">
