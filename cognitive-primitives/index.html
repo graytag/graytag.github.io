@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Когнитивные примитивы — архитектура мышления</title>
+<style>
+:root{
+  --bg:#05080f; --ink:#eef3fa; --mute:#8e9bb0; --dim:#5a6578; --line:rgba(255,255,255,.12);
+  --B:#7fb2ec; --T:#3fd6c3; --G:#f0c27a; --P:#b8a0ff; --R:#f08f73; --S:#9aa7bb;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:var(--ink);
+  font-family:"Segoe UI Variable Display","Segoe UI","Inter","Helvetica Neue",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;cursor:default;user-select:none}
+#bg{position:fixed;inset:0;display:block}
+#vignette{position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%, rgba(5,8,15,0) 0%, rgba(5,8,15,.35) 62%, rgba(5,8,15,.92) 100%)}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:50% 50%}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transform:scale(1.03);filter:blur(10px);
+  transition:opacity 1s ease, transform 1.4s cubic-bezier(.2,.7,.1,1), filter 1s ease, visibility 0s linear 1.1s}
+.slide.active{opacity:1;visibility:visible;transform:none;filter:none;
+  transition:opacity 1.1s ease .2s, transform 1.6s cubic-bezier(.2,.7,.1,1) .1s, filter 1s ease .2s, visibility 0s}
+.slide.past{transform:scale(.97)}
+.r{opacity:0;transform:translateY(30px);transition:opacity .9s ease, transform 1.2s cubic-bezier(.2,.7,.1,1)}
+.active .r{opacity:1;transform:none;transition-delay:calc(.5s + var(--d,0) * .3s)}
+/* revealed in sync with the narrator: data-s = sentence index, data-u = hide from that sentence on */
+.q{opacity:0;transform:translateY(26px);filter:blur(6px);
+  transition:opacity 1s ease calc(var(--d,0) * .25s), transform 1.2s cubic-bezier(.2,.7,.1,1) calc(var(--d,0) * .25s), filter 1s ease calc(var(--d,0) * .25s)}
+.q.on{opacity:1;transform:none;filter:none}
+.q.on.off,.q.off{opacity:0;transform:translateY(-20px);filter:blur(6px);transition-delay:0s}
+.q.zoom{transform:scale(.86)}
+.q.zoom.on{transform:none}
+/* inside SVG: fade only (never touch transform) */
+.fo{opacity:0;transition:opacity 1s ease calc(var(--d,0) * .25s)}
+.fo.on{opacity:1}
+.fo.on.off,.fo.off{opacity:0;transition-delay:0s}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s cubic-bezier(.4,0,.2,1) calc(var(--d,0) * .25s)}
+.draw.on,.active .draw.r2{stroke-dashoffset:0}
+
+.L{position:absolute;left:140px;top:0;bottom:0;width:800px;display:flex;flex-direction:column;justify-content:center}
+.T{position:absolute;left:140px;right:140px;top:86px;text-align:center}
+.B{position:absolute;left:140px;right:140px;bottom:90px;text-align:center}
+.C{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 160px}
+.abs{position:absolute}
+.slide svg{overflow:visible}
+.row{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap}
+
+.kicker{font-size:24px;letter-spacing:.32em;text-transform:uppercase;color:var(--mute);font-weight:500}
+h1{font-size:132px;font-weight:200;letter-spacing:-.02em;margin:.1em 0 .1em;line-height:1}
+h2{font-size:66px;font-weight:250;letter-spacing:-.01em;margin:.2em 0 .3em;line-height:1.12}
+h1 b,h2 b,h3 b{font-weight:600}
+.T h2{font-size:60px;margin:.15em 0 0}
+p.lead{font-size:34px;line-height:1.45;color:#cfd8e6;font-weight:300;margin:0}
+.small{font-size:23px;color:var(--mute);line-height:1.45}
+.gb{background:linear-gradient(90deg,#d4e7ff,#6fa6ea);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gt{background:linear-gradient(90deg,#c8fff4,#33c9b5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gg{background:linear-gradient(90deg,#fff1cf,#f0b45a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gp{background:linear-gradient(90deg,#e6ddff,#a68aff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gf{background:linear-gradient(90deg,#7fb2ec,#3fd6c3 35%,#f0c27a 70%,#b8a0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cb{color:var(--B)} .ct{color:var(--T)} .cg{color:var(--G)} .cp{color:var(--P)} .cr{color:var(--R)} .cm{color:var(--mute)}
+
+.card{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--line);
+  border-radius:24px;padding:26px 30px;backdrop-filter:blur(8px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.pill{display:inline-block;white-space:nowrap;padding:10px 26px;border-radius:999px;font-size:28px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#dfe6f1}
+.pill.b{color:var(--B);border-color:rgba(127,178,236,.45);background:rgba(127,178,236,.08)}
+.pill.t{color:var(--T);border-color:rgba(63,214,195,.45);background:rgba(63,214,195,.08)}
+.pill.g{color:var(--G);border-color:rgba(240,194,122,.5);background:rgba(240,194,122,.09);box-shadow:0 0 40px rgba(240,194,122,.12)}
+.pill.p{color:var(--P);border-color:rgba(184,160,255,.45);background:rgba(184,160,255,.08)}
+.pill.no{color:var(--mute);text-decoration:line-through;text-decoration-color:rgba(240,143,115,.8);text-decoration-thickness:3px}
+.badge{display:inline-block;white-space:nowrap;padding:16px 36px;border-radius:999px;font-size:36px;font-weight:400;
+  border:1px solid rgba(240,194,122,.5);background:rgba(240,194,122,.08);color:var(--G);box-shadow:0 0 50px rgba(240,194,122,.15)}
+.formula{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:44px;color:#e9eef7}
+.formula sub{font-size:.55em}
+
+/* section cards */
+.num{font-size:230px;font-weight:200;line-height:1;letter-spacing:.02em;font-family:Georgia,serif}
+
+/* glyph tiles */
+.gt-row{display:flex;justify-content:center;gap:28px}
+.tile{width:230px;height:210px;border-radius:26px;border:2px solid currentColor;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.03);box-shadow:0 0 46px -12px currentColor, inset 0 0 30px -18px currentColor}
+.tile .g{font-size:92px;font-weight:300;line-height:1;font-family:"Segoe UI Symbol","Segoe UI",sans-serif}
+.tile span{font-size:26px;color:var(--ink);margin-top:14px}
+.htile{display:flex;align-items:center;gap:22px;padding:18px 28px;border-radius:22px;border:2px solid currentColor;background:rgba(255,255,255,.03);box-shadow:0 0 40px -14px currentColor;width:380px}
+.htile .g{font-size:64px;line-height:1;width:70px;text-align:center;font-family:"Segoe UI Symbol","Segoe UI",sans-serif}
+.htile span{font-size:28px;color:var(--ink)}
+.breathe{animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateY(-6px)}}
+
+/* quad (slide 1) */
+.quad{display:flex;justify-content:space-between;position:relative}
+.quad .it{width:390px;text-align:center}
+.quad .it svg{display:block;margin:0 auto;overflow:visible}
+.quad .it b{font-size:42px;font-weight:400;display:block;margin-top:18px}
+.quad .it span{font-size:24px;color:var(--mute);display:block;margin-top:8px}
+.quad .ar{position:absolute;top:120px;left:10%;right:10%;height:2px;background:linear-gradient(90deg,rgba(127,178,236,0),rgba(127,178,236,.5),rgba(63,214,195,.5),rgba(240,194,122,.7),rgba(240,194,122,0))}
+
+/* stacks (slide 5) */
+.stk{display:flex;flex-direction:column;align-items:center;gap:16px}
+.lay{height:88px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:300;
+  border:1px solid currentColor;background:rgba(255,255,255,.035);box-shadow:inset 0 0 40px -20px currentColor}
+.lay span{color:var(--ink)}
+.colh{display:flex;align-items:center;justify-content:center;gap:20px;font-size:44px;font-weight:300;margin-bottom:26px}
+
+/* property cards */
+.pcs{display:flex;gap:26px;justify-content:center}
+.pc{width:316px;height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 24px}
+.pc svg{flex:none;overflow:visible}
+.pc b{font-size:31px;font-weight:500;margin-top:24px}
+.pc span{font-size:22px;color:var(--mute);margin-top:12px;line-height:1.4}
+.pc.go{border-color:rgba(240,194,122,.8);box-shadow:0 0 70px -10px rgba(240,194,122,.5)}
+.pc.go.on{transform:translateY(-14px) scale(1.04);transition:transform 1s cubic-bezier(.2,.7,.1,1),border-color 1s,box-shadow 1s,opacity 1s,filter 1s}
+
+/* questions */
+.qs{display:flex;flex-direction:column;gap:18px;margin-top:34px}
+.qs div{font-size:40px;font-weight:250;padding-left:30px;border-left:3px solid var(--G)}
+
+/* summary rows */
+.sum{display:flex;flex-direction:column;gap:20px}
+.sr{display:grid;grid-template-columns:110px 360px 1fr 170px 1fr;align-items:center;gap:20px;height:104px}
+.sr .gl{width:96px;height:96px;border-radius:22px;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:56px;box-shadow:0 0 36px -10px currentColor;font-family:"Segoe UI Symbol","Segoe UI",sans-serif}
+.sr b{font-size:38px;font-weight:400}
+.sr .pill{justify-self:center;font-size:27px}
+.flowar{position:relative;height:4px;background:linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,.35))}
+.flowar:after{content:"";position:absolute;right:-4px;top:-8px;border-left:16px solid rgba(255,255,255,.5);border-top:10px solid transparent;border-bottom:10px solid transparent}
+.flowar i{position:absolute;top:-5px;width:14px;height:14px;border-radius:50%;background:currentColor;box-shadow:0 0 16px currentColor;animation:fl 1.8s linear infinite}
+@keyframes fl{from{left:0;opacity:0}15%{opacity:1}85%{opacity:1}to{left:calc(100% - 14px);opacity:0}}
+
+/* steps list (ball) */
+.steps{display:flex;flex-direction:column;gap:14px;margin-top:26px}
+.steps div{display:flex;align-items:center;gap:22px;font-size:30px;font-weight:300}
+.steps i{font-style:normal;width:58px;height:58px;flex:none;border-radius:16px;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:30px;font-family:"Segoe UI Symbol","Segoe UI",sans-serif;box-shadow:0 0 26px -8px currentColor}
+.steps em{font-style:normal;color:var(--mute);font-size:22px;width:28px}
+
+/* panels */
+.pans{display:flex;justify-content:space-between}
+.pan{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 22px 26px}
+.pan svg{display:block;overflow:visible}
+.pan h3{font-size:30px;font-weight:500;margin:20px 0 6px}
+.pan span{font-size:22px;color:var(--mute);line-height:1.35}
+
+/* tiers */
+.tier{display:grid;grid-template-columns:430px 1fr;align-items:center;gap:30px;height:168px;padding:0 30px}
+.tier .k{font-size:20px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
+.tier b{display:block;font-size:36px;font-weight:400;margin-top:6px}
+.tier span{font-size:22px;color:var(--mute)}
+.conn{height:48px;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--mute);letter-spacing:.06em}
+
+/* table */
+.tb{border-collapse:collapse;margin:0 auto;font-size:32px}
+.tb th{font-size:22px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);font-weight:500;text-align:left;padding:0 36px 16px}
+.tb td{padding:26px 36px;border-top:1px solid var(--line);font-weight:300}
+.tb td:first-child{font-weight:500}
+.go .tb tr:nth-child(2) td:first-child{color:var(--B)} .go .tb tr:nth-child(3) td:first-child{color:var(--T)} .go .tb tr:nth-child(4) td:first-child{color:var(--G)}
+.tb td:first-child{transition:color 1s}
+
+/* topic cards */
+.topics{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.topics .card{padding:28px 34px}
+.topics b{display:block;font-size:36px;font-weight:400}
+.topics span{font-size:24px;color:var(--mute)}
+
+blockquote{margin:0;font-size:58px;font-weight:250;line-height:1.3;max-width:1500px}
+.credits{font-size:26px;color:var(--mute);line-height:1.8}
+.credits b{color:#dfe5f0;font-weight:400}
+
+/* moving things (categorisation) */
+.mv{transform:translate(var(--dx),var(--dy));transition:transform 1.9s cubic-bezier(.6,0,.2,1) calc(var(--i) * .07s)}
+.go .mv{transform:none}
+
+/* balance */
+.beam,.panL,.panR{transform-box:view-box}
+.beam{transform-origin:400px 200px}
+.active .beam{animation:tilt 2.6s cubic-bezier(.4,0,.2,1) 1.4s both}
+.active .panL{animation:upL 2.6s cubic-bezier(.4,0,.2,1) 1.4s both}
+.active .panR{animation:dnR 2.6s cubic-bezier(.4,0,.2,1) 1.4s both}
+@keyframes tilt{0%{transform:rotate(-4deg)}to{transform:rotate(7deg)}}
+@keyframes upL{0%{transform:translateY(19px)}to{transform:translateY(-34px)}}
+@keyframes dnR{0%{transform:translateY(-19px)}to{transform:translateY(34px)}}
+
+/* dominoes */
+.dom{transform-box:fill-box;transform-origin:100% 100%;animation:fall 6.5s cubic-bezier(.55,0,.85,.4) infinite;animation-delay:calc(var(--i) * .17s)}
+@keyframes fall{0%,10%{transform:rotate(0)}17%,78%{transform:rotate(62deg)}90%,100%{transform:rotate(0)}}
+.sunup{animation:sunup 7s ease-in-out infinite}
+@keyframes sunup{0%,30%{transform:translateY(150px)}75%,100%{transform:translateY(0)}}
+.crow{transform-box:fill-box;transform-origin:20% 90%;animation:crow 7s ease-in-out infinite}
+@keyframes crow{0%,8%{transform:rotate(0)}14%,30%{transform:rotate(-24deg)}36%,100%{transform:rotate(0)}}
+.bub{animation:bub 7s ease-in-out infinite}
+@keyframes bub{0%,10%{opacity:0}15%,32%{opacity:1}40%,100%{opacity:0}}
+
+.flow{stroke-dasharray:3 26;animation:flow 1.4s linear infinite}
+.flowE{stroke-dasharray:2 18;animation:flowE 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-29}}
+@keyframes flowE{to{stroke-dashoffset:-20}}
+.spin{transform-box:fill-box;transform-origin:50% 50%;animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.scan{animation:scan 2.6s ease-in-out infinite}
+@keyframes scan{0%{transform:translateY(0)}50%{transform:translateY(262px)}100%{transform:translateY(0)}}
+.jit{transform-box:fill-box;animation:jit 3s ease-in-out infinite}
+@keyframes jit{25%{transform:translate(4px,-6px)}50%{transform:translate(-5px,3px)}75%{transform:translate(3px,5px)}}
+.pulse{animation:pls 2.4s ease-in-out infinite}
+@keyframes pls{50%{opacity:.35}}
+.join{transform-box:fill-box;animation:join 5s cubic-bezier(.5,0,.2,1) infinite}
+@keyframes join{0%,15%{transform:translate(var(--jx),var(--jy))}45%,85%{transform:none}100%{transform:translate(var(--jx),var(--jy))}}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.05);z-index:5}
+#bar{height:100%;width:0;background:linear-gradient(90deg,var(--B),var(--T),var(--G),var(--P));transition:width .8s ease}
+#pageno{position:fixed;right:26px;bottom:16px;font-size:13px;letter-spacing:.2em;color:var(--dim);font-variant-numeric:tabular-nums;z-index:5}
+#icons{position:fixed;right:22px;top:18px;display:flex;gap:10px;z-index:6}
+#icons div{height:30px;padding:0 12px;border-radius:15px;border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;gap:6px;
+  font-size:12px;letter-spacing:.14em;color:var(--dim);cursor:pointer;transition:color .3s,border-color .3s;background:rgba(0,0,0,.25)}
+#icons div.on{color:#cfd6e4;border-color:rgba(255,255,255,.3)}
+#music i{display:block;width:3px;height:6px;background:currentColor;border-radius:2px}
+#music.on i{animation:eq 1.1s ease-in-out infinite}
+#music.on i:nth-child(2){animation-delay:-.3s}#music.on i:nth-child(3){animation-delay:-.6s}#music.on i:nth-child(4){animation-delay:-.9s}
+@keyframes eq{50%{height:16px}}
+#toast{position:fixed;left:50%;top:26px;transform:translate(-50%,-10px);padding:10px 22px;border-radius:999px;background:rgba(20,24,36,.85);
+  border:1px solid var(--line);font-size:15px;color:#dfe5f0;opacity:0;transition:opacity .3s, transform .3s;z-index:7;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#cap{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);max-width:min(1300px,86vw);text-align:center;z-index:6;pointer-events:none;
+  font-size:clamp(16px,1.6vw,26px);line-height:1.4;color:#f2f5fb;padding:10px 22px;border-radius:12px;background:rgba(5,8,15,.66);
+  opacity:0;transition:opacity .4s}
+#cap.show{opacity:1}
+#cap:empty{display:none}
+#start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;
+  background:radial-gradient(ellipse at center, rgba(5,8,15,.35), rgba(5,8,15,.92));transition:opacity 1.2s}
+#start.hide{opacity:0;pointer-events:none}
+#start .t{font-size:clamp(40px,6.5vw,104px);font-weight:200;letter-spacing:-.02em;text-align:center;line-height:1.05}
+#start .s{font-size:clamp(13px,1.2vw,18px);letter-spacing:.3em;color:var(--mute);text-transform:uppercase;margin-top:18px}
+#start .play{width:96px;height:96px;border-radius:50%;border:1px solid rgba(255,255,255,.35);margin:44px 0;position:relative;
+  box-shadow:0 0 60px rgba(63,214,195,.2);animation:pp 3s ease-in-out infinite}
+#start .play:after{content:"";position:absolute;left:39px;top:31px;border-left:28px solid #fff;border-top:17px solid transparent;border-bottom:17px solid transparent}
+@keyframes pp{50%{box-shadow:0 0 90px rgba(63,214,195,.4)}}
+#start .keys{font-size:14px;color:var(--dim);text-align:center;line-height:2.2;padding:0 20px}
+#start .keys b{display:inline-block;min-width:26px;padding:0 7px;border:1px solid rgba(255,255,255,.2);border-radius:5px;color:#aeb6c8;font-weight:500;margin:0 2px}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="vignette"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#9aa7bb"/></marker>
+    <marker id="ahG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#f0c27a"/></marker>
+    <marker id="ahT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#3fd6c3"/></marker>
+    <symbol id="brain" viewBox="-110 -100 220 200">
+      <path d="M-78 22 C-104 2 -100 -48 -66 -60 C-60 -88 -22 -98 0 -82 C22 -100 66 -92 74 -64 C100 -56 106 -20 92 2 C104 24 86 50 58 46 C46 66 14 68 0 54 C-16 68 -54 62 -60 46 C-80 48 -90 34 -78 22 Z" fill="rgba(184,160,255,.08)" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+      <g fill="none" stroke="currentColor" stroke-width="3" opacity=".65" stroke-linecap="round">
+        <path d="M-56 -32 C-40 -48 -18 -42 -12 -26"/><path d="M6 -60 C22 -44 42 -54 54 -38"/><path d="M-66 6 C-46 -6 -28 10 -10 -2"/>
+        <path d="M10 -16 C26 -4 48 -16 66 -4"/><path d="M-34 32 C-18 20 0 36 16 26"/><path d="M0 -82 C-4 -50 6 -20 0 54"/></g>
+    </symbol>
+    <symbol id="chip" viewBox="-110 -110 220 220">
+      <g stroke="currentColor" stroke-width="5" stroke-linecap="round">
+        <path d="M-40 -62 V-86 M-13 -62 V-86 M13 -62 V-86 M40 -62 V-86 M-40 62 V86 M-13 62 V86 M13 62 V86 M40 62 V86 M-62 -40 H-86 M-62 -13 H-86 M-62 13 H-86 M-62 40 H-86 M62 -40 H86 M62 -13 H86 M62 13 H86 M62 40 H86"/></g>
+      <rect x="-62" y="-62" width="124" height="124" rx="14" fill="rgba(240,194,122,.08)" stroke="currentColor" stroke-width="5"/>
+      <rect x="-32" y="-32" width="64" height="64" rx="8" fill="none" stroke="currentColor" stroke-width="3" opacity=".7"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="stage">
+
+<!-- ============ 1. Из чего состоит мышление ============ -->
+<section class="slide">
+  <div class="T" style="top:120px">
+    <h2 class="q" data-s="0" style="font-size:52px;line-height:1.25">Любую сложную систему мы понимаем через её <b class="gb">элементы</b><br>и <b class="gt">правила их взаимодействия</b></h2>
+  </div>
+  <div class="abs" style="left:110px;right:110px;top:350px">
+    <div class="quad">
+      <div class="ar q" data-s="1"></div>
+      <div class="it q zoom" data-s="1">
+        <svg width="240" height="240" viewBox="-110 -110 220 220"><g fill="none" stroke="#7fb2ec" stroke-width="2.6" opacity=".9">
+          <ellipse rx="96" ry="34"/><ellipse rx="96" ry="34" transform="rotate(60)"/><ellipse rx="96" ry="34" transform="rotate(-60)"/></g>
+          <circle r="17" fill="#f0c27a" filter="url(#glow)"/>
+          <circle cx="96" r="6" fill="#fff"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="3.2s" repeatCount="indefinite"/></circle>
+          <g transform="rotate(60)"><circle cx="-96" r="6" fill="#fff"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4.1s" repeatCount="indefinite"/></circle></g></svg>
+        <b class="cb">Материя</b><span>частицы и силы</span></div>
+      <div class="it q zoom" data-s="2">
+        <svg width="240" height="240" viewBox="-110 -110 220 220"><circle r="96" fill="rgba(63,214,195,.07)" stroke="#3fd6c3" stroke-width="3"/>
+          <circle cx="-12" cy="6" r="36" fill="rgba(184,160,255,.22)" stroke="#b8a0ff" stroke-width="2.6"><animate attributeName="r" values="34;39;34" dur="3s" repeatCount="indefinite"/></circle>
+          <g fill="#3fd6c3" opacity=".8"><ellipse cx="50" cy="-42" rx="14" ry="7" transform="rotate(30 50 -42)"/><circle cx="46" cy="46" r="9"/><circle cx="-58" cy="-46" r="6"/><ellipse cx="-52" cy="56" rx="12" ry="6"/><circle cx="66" cy="6" r="5"/><circle cx="10" cy="-70" r="5"/></g></svg>
+        <b class="ct">Жизнь</b><span>клетки и механизмы</span></div>
+      <div class="it q zoom" data-s="3">
+        <svg width="240" height="240" viewBox="-110 -110 220 220" style="color:#f0c27a"><use href="#chip" x="-110" y="-110" width="220" height="220"/>
+          <g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 70">
+            <path d="M-86 -13 H-32"><animate attributeName="stroke-dashoffset" values="76;0" dur="1.1s" repeatCount="indefinite"/></path>
+            <path d="M32 13 H86"><animate attributeName="stroke-dashoffset" values="0;76" dur="1.3s" repeatCount="indefinite"/></path>
+            <path d="M13 -86 V-32"><animate attributeName="stroke-dashoffset" values="76;0" dur=".9s" repeatCount="indefinite"/></path>
+            <path d="M-13 32 V86"><animate attributeName="stroke-dashoffset" values="0;76" dur="1.5s" repeatCount="indefinite"/></path></g></svg>
+        <b class="cg">Вычисления</b><span>данные и операции</span></div>
+      <div class="it q zoom" data-s="4">
+        <svg width="240" height="240" viewBox="-110 -110 220 220" style="color:#b8a0ff"><use href="#brain" x="-110" y="-100" width="220" height="200"/>
+          <text y="42" text-anchor="middle" font-size="120" font-weight="300" fill="#f0c27a" filter="url(#glow)" class="pulse">?</text></svg>
+        <b class="cp">Мышление</b><span>из чего?</span></div>
+    </div>
+  </div>
+  <div class="B" style="bottom:120px"><h2 class="q" data-s="4" style="--d:2;font-size:64px">А из чего складывается <b class="gp">мышление</b>?</h2></div>
+</section>
+
+<!-- ============ 2. Титул ============ -->
+<section class="slide">
+  <div class="C">
+    <div class="row q" data-s="0" style="gap:46px;font-size:70px;font-weight:300;margin-bottom:40px;font-family:'Segoe UI Symbol','Segoe UI',sans-serif">
+      <span class="cb breathe">≠</span><span class="ct breathe" style="animation-delay:-.7s">≈</span><span class="cg breathe" style="animation-delay:-1.4s">→</span>
+      <span class="cp breathe" style="animation-delay:-2.1s">↔</span><span class="cr breathe" style="animation-delay:-2.8s">⇢</span><span class="cm breathe" style="animation-delay:-3.5s">∘</span></div>
+    <h1 class="q" data-s="1" style="text-shadow:0 0 40px rgba(5,8,15,.9)"><span class="gf">Когнитивные примитивы</span></h1>
+    <h2 class="q" data-s="2" style="font-size:72px;margin-top:.15em">архитектура мышления</h2>
+    <p class="lead q" data-s="2" style="--d:3;margin-top:10px;color:var(--mute)">от элементарных паттернов к сложным когнитивным системам</p>
+  </div>
+</section>
+
+<!-- ============ 3. Часть I ============ -->
+<section class="slide">
+  <div class="C">
+    <div class="num q" data-s="0"><span class="gf">I</span></div>
+    <div class="kicker q" data-s="0" style="--d:2;margin-top:20px">Часть первая</div>
+    <h2 class="q" data-s="1" style="font-size:80px">Природа когнитивных примитивов</h2>
+    <p class="small q" data-s="1" style="--d:3">что лежит в основе мышления</p>
+  </div>
+</section>
+
+<!-- ============ 4. Что такое примитив ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Определение</div>
+    <h2 class="r" style="--d:1">Что такое <b class="gt">когнитивный примитив</b>?</h2>
+  </div>
+  <div class="abs" style="left:140px;top:290px;width:860px">
+    <p class="lead q" data-s="0" style="font-size:38px"><b style="font-weight:500;color:#fff">элементарный воспроизводимый паттерн</b> восприятия, преобразования информации или принятия решений</p>
+    <div class="row q" data-s="1" style="justify-content:flex-start;margin-top:44px;gap:16px"><span class="pill no">мысль</span><span class="pill no">знание</span><span class="pill no">объект мира</span></div>
+    <div class="q" data-s="2" style="margin-top:22px"><span class="pill g" style="font-size:32px">способ работы с информацией</span></div>
+  </div>
+  <svg class="abs q" data-s="0" data-u="7" style="left:1040px;top:280px;--d:2" width="760" height="400" viewBox="0 0 760 400">
+    <g opacity=".9">
+      <circle class="jit" cx="40" cy="80" r="9" fill="#7fb2ec"/><circle class="jit" style="animation-delay:-1s" cx="110" cy="40" r="6" fill="#f0c27a"/>
+      <circle class="jit" style="animation-delay:-2s" cx="70" cy="160" r="11" fill="#b8a0ff"/><circle class="jit" style="animation-delay:-.5s" cx="160" cy="120" r="7" fill="#3fd6c3"/>
+      <circle class="jit" style="animation-delay:-1.5s" cx="30" cy="250" r="8" fill="#f08f73"/><circle class="jit" style="animation-delay:-2.4s" cx="130" cy="220" r="10" fill="#7fb2ec"/>
+      <circle class="jit" style="animation-delay:-.8s" cx="190" cy="290" r="6" fill="#f0c27a"/><circle class="jit" style="animation-delay:-1.8s" cx="90" cy="310" r="7" fill="#3fd6c3"/>
+      <circle class="jit" style="animation-delay:-2.8s" cx="200" cy="50" r="5" fill="#b8a0ff"/></g>
+    <text x="110" y="378" text-anchor="middle" font-size="24" fill="#8e9bb0">вход X</text>
+    <g fill="#cfd8e6">
+      <circle r="5"><animateMotion dur="1.3s" repeatCount="indefinite" path="M225 180 L322 180"/></circle>
+      <circle r="5"><animateMotion dur="1.3s" begin="-.65s" repeatCount="indefinite" path="M225 180 L322 180"/></circle>
+      <circle r="5"><animateMotion dur="1.3s" repeatCount="indefinite" path="M478 180 L575 180"/></circle>
+      <circle r="5"><animateMotion dur="1.3s" begin="-.65s" repeatCount="indefinite" path="M478 180 L575 180"/></circle></g>
+    <rect x="330" y="105" width="140" height="150" rx="28" fill="rgba(63,214,195,.1)" stroke="#3fd6c3" stroke-width="3" filter="url(#glow)"/>
+    <text x="400" y="207" text-anchor="middle" font-size="84" font-family="Georgia,serif" font-style="italic" fill="#fff">P</text>
+    <g fill="#3fd6c3">
+      <rect x="600" y="100" width="30" height="30" rx="7"/><rect x="645" y="100" width="30" height="30" rx="7" opacity=".7"/><rect x="690" y="100" width="30" height="30" rx="7" opacity=".45"/>
+      <rect x="600" y="165" width="30" height="30" rx="7" opacity=".7"/><rect x="645" y="165" width="30" height="30" rx="7"/><rect x="690" y="165" width="30" height="30" rx="7" opacity=".7"/>
+      <rect x="600" y="230" width="30" height="30" rx="7" opacity=".45"/><rect x="645" y="230" width="30" height="30" rx="7" opacity=".7"/><rect x="690" y="230" width="30" height="30" rx="7"/></g>
+    <text x="660" y="378" text-anchor="middle" font-size="24" fill="#8e9bb0">результат Y</text>
+    <text x="400" y="378" text-anchor="middle" font-size="40" font-family="Georgia,serif" font-style="italic" fill="#e9eef7">P : X → Y</text>
+  </svg>
+  <svg class="abs q" data-s="7" style="left:1040px;top:270px" width="760" height="420" viewBox="0 0 760 420">
+    <rect x="10" y="10" width="620" height="100" rx="20" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.15)"/>
+    <text x="320" y="70" text-anchor="middle" font-size="30" fill="#8e9bb0">мысли · решения · стратегии</text>
+    <rect x="10" y="160" width="620" height="100" rx="20" fill="rgba(240,194,122,.1)" stroke="#f0c27a" stroke-width="3" filter="url(#glow)"/>
+    <text x="320" y="222" text-anchor="middle" font-size="34" fill="#fff">когнитивные примитивы</text>
+    <rect x="10" y="310" width="620" height="100" rx="20" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.15)"/>
+    <text x="320" y="370" text-anchor="middle" font-size="30" fill="#8e9bb0">нейроны · синапсы · сигналы</text>
+    <path d="M660 160 Q700 160 700 185 V235 Q700 260 660 260" fill="none" stroke="#f0c27a" stroke-width="3"/>
+    <text x="722" y="200" font-size="22" fill="#f0c27a">выбранный</text><text x="722" y="230" font-size="22" fill="#f0c27a">уровень</text>
+    <g fill="none" stroke="#5a6578" stroke-width="2"><path d="M320 112 V156" marker-end="url(#ah)"/><path d="M320 308 V264" marker-end="url(#ah)"/></g>
+  </svg>
+  <div class="abs" style="left:140px;right:140px;top:760px">
+    <div class="row" style="gap:30px;justify-content:space-between">
+      <div class="htile q cb" data-s="3"><div class="g">≠</div><span>обнаружить различие</span></div>
+      <div class="htile q ct" data-s="4"><div class="g">≈</div><span>выделить сходство</span></div>
+      <div class="htile q cg" data-s="5"><div class="g">→</div><span>установить связь</span></div>
+      <div class="htile q cp" data-s="6"><div class="g">⇢</div><span>продолжить ряд</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. Аналогия с компьютером ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Архитектурная аналогия</div>
+    <h2 class="r" style="--d:1">Сложность — из <b class="gg">организации</b> простых операций</h2>
+  </div>
+  <div class="abs" style="left:150px;width:700px;top:290px">
+    <div class="colh q cg" data-s="0"><svg width="64" height="64" viewBox="-110 -110 220 220"><use href="#chip" x="-110" y="-110" width="220" height="220"/></svg><span style="color:var(--ink)">Компьютер</span></div>
+    <div class="stk cg">
+      <div class="lay q" data-s="1" style="width:660px;--d:6"><span>Приложение</span></div>
+      <div class="lay q" data-s="1" style="width:560px;--d:4"><span>Алгоритм</span></div>
+      <div class="lay q" data-s="1" style="width:460px;--d:2"><span>Функция</span></div>
+      <div class="lay q" data-s="0" style="width:360px;--d:2;background:rgba(240,194,122,.12)"><span>Машинная инструкция</span></div>
+    </div>
+  </div>
+  <div class="abs q" data-s="2" style="left:880px;width:160px;top:540px;text-align:center;font-size:110px;font-weight:200;color:var(--mute)">≈</div>
+  <div class="abs" style="right:150px;width:700px;top:290px">
+    <div class="colh q cp" data-s="2"><svg width="70" height="64" viewBox="-110 -100 220 200"><use href="#brain" x="-110" y="-100" width="220" height="200"/></svg><span style="color:var(--ink)">Мышление</span></div>
+    <div class="stk cp">
+      <div class="lay q" data-s="2" style="width:660px;--d:7"><span>Интеллектуальная деятельность</span></div>
+      <div class="lay q" data-s="2" style="width:560px;--d:5"><span>Стратегия мышления</span></div>
+      <div class="lay q" data-s="2" style="width:460px;--d:3"><span>Когнитивная конструкция</span></div>
+      <div class="lay q" data-s="2" style="width:360px;--d:1;background:rgba(184,160,255,.14)"><span>Когнитивный примитив</span></div>
+    </div>
+  </div>
+  <div class="B" style="bottom:70px">
+    <p class="lead q" data-s="3">сложность системы — свойство не только элементов, но и их <span class="cg">организации</span></p>
+    <p class="small q" data-s="4" style="margin-top:12px">архитектурная аналогия — а не утверждение, что мозг работает как процессор</p>
+  </div>
+</section>
+
+<!-- ============ 6. Свойства ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Пять признаков</div>
+    <h2 class="r" style="--d:1">Свойства когнитивного примитива</h2>
+  </div>
+  <div class="abs" style="left:80px;right:80px;top:300px">
+    <div class="pcs">
+      <div class="pc card q" data-s="1">
+        <svg width="150" height="150" viewBox="-80 -80 160 160"><circle r="66" fill="none" stroke="#7fb2ec" stroke-width="2" stroke-dasharray="6 8" opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="30s" repeatCount="indefinite"/></circle>
+          <circle r="40" fill="none" stroke="#7fb2ec" stroke-width="2" opacity=".35"/><circle r="20" fill="#7fb2ec" filter="url(#glow)"/></svg>
+        <b class="cb">Элементарность</b><span>атомарность на выбранном уровне описания</span></div>
+      <div class="pc card q" data-s="2">
+        <svg width="150" height="150" viewBox="-80 -80 160 160"><path d="M-50 -30 A60 60 0 0 1 50 -30" fill="none" stroke="#3fd6c3" stroke-width="3" marker-end="url(#ahT)"/>
+          <g fill="#3fd6c3"><rect x="-68" y="0" width="34" height="34" rx="8" transform="rotate(45 -51 17)" opacity=".35"/><rect x="-17" y="0" width="34" height="34" rx="8" transform="rotate(45 0 17)" opacity=".65"/><rect x="34" y="0" width="34" height="34" rx="8" transform="rotate(45 51 17)"><animate attributeName="opacity" values=".2;1;.2" dur="2.4s" repeatCount="indefinite"/></rect></g></svg>
+        <b class="ct">Воспроизводимость</b><span>многократное применение</span></div>
+      <div class="pc card q" data-s="3">
+        <svg width="150" height="150" viewBox="-80 -80 160 160"><g stroke="#f0c27a" stroke-width="2" opacity=".5"><line x1="0" y1="0" x2="0" y2="-58"/><line x1="0" y1="0" x2="55" y2="-18"/><line x1="0" y1="0" x2="34" y2="47"/><line x1="0" y1="0" x2="-34" y2="47"/><line x1="0" y1="0" x2="-55" y2="-18"/></g>
+          <circle r="18" fill="#f0c27a" filter="url(#glow)"/><rect x="-10" y="-70" width="20" height="20" rx="4" fill="#7fb2ec"/><circle cx="55" cy="-18" r="11" fill="#3fd6c3"/>
+          <path d="M34 35 L46 57 L22 57 Z" fill="#b8a0ff"/><circle cx="-34" cy="47" r="11" fill="none" stroke="#f08f73" stroke-width="4"/><rect x="-66" y="-29" width="22" height="22" rx="11" fill="#9aa7bb"/>
+          <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="40s" repeatCount="indefinite"/></svg>
+        <b class="cg">Универсальность</b><span>применимость в разных контекстах</span></div>
+      <div class="pc card q" data-s="4">
+        <svg width="150" height="150" viewBox="-80 -80 160 160"><path d="M12 -70 L-38 8 L-4 8 L-16 70 L40 -16 L4 -16 Z" fill="#f08f73" filter="url(#glow)"><animate attributeName="opacity" values="1;.55;1;1;.7;1" dur="2.2s" repeatCount="indefinite"/></path></svg>
+        <b class="cr">Автоматизм</b><span>возможность неосознанной активации</span></div>
+      <div class="pc card q" data-s="5" data-a="6">
+        <svg width="150" height="150" viewBox="-80 -80 160 160"><g fill="#b8a0ff">
+          <rect class="join" style="--jx:-22px;--jy:-22px" x="-42" y="-42" width="40" height="40" rx="8"/><rect class="join" style="--jx:22px;--jy:-22px" x="2" y="-42" width="40" height="40" rx="8" opacity=".75"/>
+          <rect class="join" style="--jx:-22px;--jy:22px" x="-42" y="2" width="40" height="40" rx="8" opacity=".75"/><rect class="join" style="--jx:22px;--jy:22px" x="2" y="2" width="40" height="40" rx="8" opacity=".5"/></g></svg>
+        <b class="cp">Композиционность</b><span>объединение с другими примитивами</span></div>
+    </div>
+  </div>
+  <div class="B" style="bottom:100px">
+    <p class="lead q" data-s="6">изолированный примитив почти бессилен — <span class="cg">связанный с другими</span> становится элементом архитектуры</p>
+  </div>
+</section>
+
+<!-- ============ 7. Часть II ============ -->
+<section class="slide">
+  <div class="C">
+    <div class="num q" data-s="0"><span class="gf">II</span></div>
+    <div class="kicker q" data-s="0" style="--d:2;margin-top:20px">Часть вторая</div>
+    <h2 class="q" data-s="1" style="font-size:80px">Пять базовых когнитивных операций</h2>
+    <div class="row q" data-s="1" style="--d:3;gap:40px;font-size:60px;margin-top:10px;font-family:'Segoe UI Symbol','Segoe UI',sans-serif">
+      <span class="cb">≠</span><span class="ct">≈</span><span class="cg">→</span><span class="cp">↔</span><span class="cr">⇢</span></div>
+  </div>
+</section>
+
+<!-- ============ 8. Сравнение ============ -->
+<section class="slide">
+  <div class="L" style="width:840px">
+    <div class="kicker r">Операция 1 · ≠</div>
+    <h2 class="r" style="--d:1;font-size:96px;margin:.1em 0 .1em"><b class="gb">Сравнение</b></h2>
+    <p class="lead r" style="--d:2">обнаружение различий</p>
+    <p class="lead q" data-s="1" style="margin-top:36px;font-size:32px">не абсолютные свойства, а <b style="font-weight:500;color:#fff">отношения</b></p>
+    <div class="row q" data-s="2" style="justify-content:flex-start;gap:30px;margin-top:22px">
+      <svg width="230" height="120" viewBox="0 0 230 120"><circle cx="60" cy="60" r="48" fill="#7fb2ec" opacity=".85"/><circle cx="170" cy="78" r="22" fill="#7fb2ec" opacity=".85"/><text x="115" y="118" text-anchor="middle" font-size="18" fill="#8e9bb0">большой · маленький</text></svg>
+      <svg width="230" height="120" viewBox="0 0 230 120"><rect x="14" y="10" width="90" height="86" rx="12" fill="#e9eef7"/><rect x="126" y="10" width="90" height="86" rx="12" fill="#2a3444" stroke="#5a6578"/><text x="115" y="118" text-anchor="middle" font-size="18" fill="#8e9bb0">светлый · тёмный</text></svg>
+      <svg width="230" height="120" viewBox="0 0 230 120"><g stroke="#3fd6c3" stroke-width="4" stroke-linecap="round"><path d="M10 30 H100" marker-end="url(#ahT)"/><path d="M10 50 H60" opacity=".5"/><path d="M130 30 H160" marker-end="url(#ahT)"/></g>
+        <circle cx="112" cy="30" r="0"/><text x="115" y="118" text-anchor="middle" font-size="18" fill="#8e9bb0">быстрый · медленный</text></svg>
+    </div>
+    <div class="row q" data-s="3" style="justify-content:flex-start;gap:14px;margin-top:30px">
+      <span class="pill b">= равенство</span><span class="pill b">≠ различие</span><span class="pill t">≈ сходство</span><span class="pill g">◐ контраст</span><span class="pill p">&lt; порядок</span></div>
+    <div class="formula q" data-s="4" style="margin-top:36px">P<sub>compare</sub>(A, B) → R(A, B)</div>
+  </div>
+  <svg class="abs r" style="left:1020px;top:190px;--d:2" width="800" height="700" viewBox="0 0 800 700">
+    <path d="M340 660 L460 660 L400 600 Z" fill="rgba(154,167,187,.25)" stroke="#9aa7bb" stroke-width="2"/>
+    <line x1="400" y1="600" x2="400" y2="200" stroke="#9aa7bb" stroke-width="6"/>
+    <g class="beam"><line x1="120" y1="200" x2="680" y2="200" stroke="#cfd8e6" stroke-width="7" stroke-linecap="round"/></g>
+    <circle cx="400" cy="200" r="14" fill="#f0c27a"/>
+    <g class="panL"><g stroke="#9aa7bb" stroke-width="2"><line x1="120" y1="200" x2="50" y2="380"/><line x1="120" y1="200" x2="190" y2="380"/></g>
+      <path d="M40 380 Q120 430 200 380 Z" fill="rgba(154,167,187,.2)" stroke="#cfd8e6" stroke-width="3"/>
+      <circle cx="120" cy="346" r="34" fill="#7fb2ec" filter="url(#glow)"/><text x="120" y="358" text-anchor="middle" font-size="34" fill="#05080f" font-weight="600">A</text></g>
+    <g class="panR"><g stroke="#9aa7bb" stroke-width="2"><line x1="680" y1="200" x2="610" y2="380"/><line x1="680" y1="200" x2="750" y2="380"/></g>
+      <path d="M600 380 Q680 430 760 380 Z" fill="rgba(154,167,187,.2)" stroke="#cfd8e6" stroke-width="3"/>
+      <circle cx="680" cy="318" r="62" fill="#3fd6c3" filter="url(#glow)"/><text x="680" y="334" text-anchor="middle" font-size="46" fill="#05080f" font-weight="600">B</text></g>
+    <text class="fo" data-s="3" x="400" y="110" text-anchor="middle" font-size="64" font-family="Georgia,serif" font-style="italic" fill="#f0c27a">A &lt; B</text>
+  </svg>
+</section>
+
+<!-- ============ 9. Категоризация ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Операция 2 · ≈</div>
+    <h2 class="r" style="--d:1"><b class="gt">Категоризация</b> — обнаружение общего</h2>
+  </div>
+  <svg class="abs" style="left:0;top:270px" width="1920" height="640" viewBox="0 0 1920 640">
+    <g class="fo" data-s="2" style="--d:2">
+      <rect x="1040" y="10" width="760" height="190" rx="26" fill="rgba(63,214,195,.05)" stroke="rgba(63,214,195,.5)" stroke-width="2"/>
+      <rect x="1040" y="225" width="760" height="190" rx="26" fill="rgba(127,178,236,.05)" stroke="rgba(127,178,236,.5)" stroke-width="2"/>
+      <rect x="1040" y="440" width="760" height="190" rx="26" fill="rgba(240,194,122,.05)" stroke="rgba(240,194,122,.5)" stroke-width="2"/>
+      <text x="950" y="345" text-anchor="middle" font-size="90" fill="#9aa7bb" font-weight="200">→</text></g>
+    <g class="fo" data-s="3" font-size="30" fill="#e9eef7">
+      <text x="1075" y="115">Деревья</text><text x="1075" y="330">Машины</text><text x="1075" y="545">Дома</text></g>
+    <g class="fo" data-s="1"><g id="catIcons" data-a="2"></g></g>
+  </svg>
+  <div class="B" style="bottom:80px"><span class="badge q" data-s="4">15 объектов → 3 категории · когнитивное сжатие</span></div>
+</section>
+
+<!-- ============ 10. Причинность ============ -->
+<section class="slide">
+  <div class="L" style="width:820px">
+    <div class="kicker r">Операция 3 · →</div>
+    <h2 class="r" style="--d:1;font-size:96px;margin:.1em 0 .1em"><b class="gg">Причинность</b></h2>
+    <p class="lead r" style="--d:2">обнаружение зависимости</p>
+    <div class="qs">
+      <div class="q" data-s="2">Почему это произошло?</div>
+      <div class="q" data-s="3">Можно ли это повторить?</div>
+    </div>
+    <div class="row q" data-s="4" style="justify-content:flex-start;margin-top:36px;gap:18px"><span class="pill b">пассивное наблюдение</span><span style="font-size:36px;color:var(--mute)">→</span><span class="pill g">активное воздействие</span></div>
+    <div class="row q" data-s="6" style="justify-content:flex-start;margin-top:26px;gap:18px"><span class="pill t">обнаружить связь</span><span style="font-size:36px;color:var(--mute)">≠</span><span class="pill t">проверить связь</span></div>
+  </div>
+  <svg class="abs" style="left:980px;top:200px" width="860" height="640" viewBox="0 0 860 640">
+    <g class="fo" data-s="1" data-u="5" id="dominoes"></g>
+    <g class="fo" data-s="5">
+      <clipPath id="sky"><rect x="0" y="0" width="860" height="470"/></clipPath>
+      <g clip-path="url(#sky)"><g class="sunup"><circle cx="610" cy="470" r="150" fill="rgba(240,194,122,.15)" filter="url(#soft)"/><circle cx="610" cy="470" r="86" fill="#f0c27a"/>
+        <g stroke="#f0c27a" stroke-width="5" stroke-linecap="round" opacity=".7"><path d="M610 350 V320"/><path d="M700 390 L722 370"/><path d="M520 390 L498 370"/><path d="M740 460 H770"/><path d="M480 460 H450"/></g></g></g>
+      <line x1="20" y1="470" x2="840" y2="470" stroke="#9aa7bb" stroke-width="3"/>
+      <g transform="translate(220 380) scale(1.5)">
+        <g fill="none" stroke-width="7" stroke-linecap="round"><path d="M-36 -6 C-80 -40 -84 -96 -54 -104" stroke="#3fd6c3"/><path d="M-38 0 C-92 -20 -104 -70 -84 -86" stroke="#b8a0ff"/><path d="M-40 8 C-90 4 -110 -36 -100 -56" stroke="#7fb2ec"/></g>
+        <ellipse cx="0" cy="0" rx="48" ry="36" fill="#f08f73"/>
+        <path d="M-12 -8 C0 10 24 10 30 -4" fill="none" stroke="#c96d55" stroke-width="5"/>
+        <g stroke="#f0c27a" stroke-width="5" stroke-linecap="round"><path d="M-10 32 L-14 60 M10 32 L14 60 M-24 60 H-4 M4 60 H24"/></g>
+        <g class="crow"><path d="M22 -20 C30 -40 34 -50 38 -58" stroke="#f08f73" stroke-width="22" stroke-linecap="round" fill="none"/>
+          <circle cx="40" cy="-62" r="19" fill="#f08f73"/><g fill="#ff5d5d"><circle cx="30" cy="-82" r="7"/><circle cx="40" cy="-85" r="8"/><circle cx="50" cy="-81" r="7"/><ellipse cx="52" cy="-44" rx="5" ry="9"/></g>
+          <path d="M56 -66 L76 -58 L56 -52 Z" fill="#f0c27a"/><circle cx="46" cy="-66" r="3" fill="#05080f"/></g>
+      </g>
+      <g class="bub"><rect x="300" y="150" width="190" height="64" rx="32" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.4)"/><path d="M320 212 L300 250 L345 214" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.4)"/>
+        <text x="395" y="192" text-anchor="middle" font-size="26" fill="#fff">ку-ка-ре-ку!</text></g>
+      <text x="430" y="580" text-anchor="middle" font-size="44" fill="#f0c27a" font-family="Georgia,serif" font-style="italic">после ≠ вследствие</text>
+    </g>
+  </svg>
+</section>
+
+<!-- ============ 11. Аналогия ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Операция 4 · ↔</div>
+    <h2 class="r" style="--d:1"><b class="gp">Аналогия</b> — перенос структуры</h2>
+  </div>
+  <svg class="abs q" data-s="0" data-u="2" style="left:460px;top:300px" width="1000" height="420" viewBox="0 0 1000 420">
+    <text x="210" y="30" text-anchor="middle" font-size="28" fill="#8e9bb0">известная система</text><text x="790" y="30" text-anchor="middle" font-size="28" fill="#8e9bb0">новая система</text>
+    <g stroke="#cfd8e6" stroke-width="3"><line x1="210" y1="110" x2="100" y2="290"/><line x1="210" y1="110" x2="320" y2="290"/><line x1="100" y1="290" x2="320" y2="290"/>
+      <line x1="790" y1="110" x2="680" y2="290"/><line x1="790" y1="110" x2="900" y2="290"/><line x1="680" y1="290" x2="900" y2="290"/></g>
+    <g stroke="#b8a0ff" stroke-width="3" stroke-dasharray="8 8" fill="none" class="fo" data-s="1"><path d="M240 100 Q500 20 760 100"/><path d="M130 300 Q390 400 650 300"/><path d="M350 290 Q620 210 870 290"/></g>
+    <circle cx="210" cy="110" r="34" fill="#7fb2ec"/><circle cx="100" cy="290" r="34" fill="#3fd6c3"/><circle cx="320" cy="290" r="34" fill="#f0c27a"/>
+    <rect x="756" y="76" width="68" height="68" rx="12" fill="#7fb2ec" opacity=".75"/><rect x="646" y="256" width="68" height="68" rx="12" fill="#3fd6c3" opacity=".75"/><rect x="866" y="256" width="68" height="68" rx="12" fill="#f0c27a" opacity=".75"/>
+    <g font-size="30" text-anchor="middle" fill="#05080f" font-weight="600"><text x="210" y="121">A</text><text x="100" y="301">B</text><text x="320" y="301">C</text><text x="790" y="121">X</text><text x="680" y="301">Y</text><text x="900" y="301">Z</text></g>
+    <text class="fo" data-s="1" x="500" y="400" text-anchor="middle" font-size="30" fill="#b8a0ff">сходство отношений, а не внешнего вида</text>
+  </svg>
+  <!-- water -->
+  <svg class="abs q" data-s="2" style="left:150px;top:280px" width="760" height="450" viewBox="0 0 760 450">
+    <text x="380" y="34" text-anchor="middle" font-size="32" fill="#7fb2ec">Вода</text>
+    <rect x="120" y="100" width="520" height="250" rx="40" fill="none" stroke="#1d3552" stroke-width="34"/>
+    <rect x="120" y="100" width="520" height="250" rx="40" fill="none" stroke="#7fb2ec" stroke-width="22" opacity=".55"/>
+    <rect x="320" y="70" width="140" height="60" fill="#05080f"/>
+    <line x1="314" y1="100" x2="466" y2="100" stroke="#1d3552" stroke-width="14"/><line x1="314" y1="100" x2="466" y2="100" stroke="#7fb2ec" stroke-width="7" opacity=".7"/>
+    <rect x="120" y="100" width="520" height="250" rx="40" fill="none" stroke="#e8f2ff" stroke-width="7" class="flow" stroke-linecap="round"/>
+    <circle cx="120" cy="225" r="50" fill="#0b1422" stroke="#7fb2ec" stroke-width="4"/>
+    <g class="spin"><g stroke="#cfe2ff" stroke-width="6" stroke-linecap="round"><line x1="120" y1="190" x2="120" y2="260"/><line x1="90" y1="207" x2="150" y2="243"/><line x1="90" y1="243" x2="150" y2="207"/></g></g>
+    <circle cx="640" cy="225" r="36" fill="#0b1422" stroke="#7fb2ec" stroke-width="3"/><line x1="640" y1="225" x2="660" y2="203" stroke="#f0c27a" stroke-width="4" stroke-linecap="round"/>
+    <g font-size="24" fill="#cfd8e6"><text x="30" y="300" text-anchor="middle">насос</text><text x="390" y="62" text-anchor="middle">узкая труба</text><text x="700" y="290">давление</text><text x="380" y="410" text-anchor="middle">поток →</text></g>
+    <g class="fo" data-s="3" font-size="22" font-weight="700" fill="#05080f"><circle cx="64" cy="170" r="17" fill="#b8a0ff"/><text x="64" y="178" text-anchor="middle">1</text>
+      <circle cx="700" cy="170" r="17" fill="#b8a0ff"/><text x="700" y="178" text-anchor="middle">2</text><circle cx="500" cy="62" r="17" fill="#b8a0ff"/><text x="500" y="70" text-anchor="middle">3</text>
+      <circle cx="470" cy="402" r="17" fill="#b8a0ff"/><text x="470" y="410" text-anchor="middle">4</text></g>
+  </svg>
+  <!-- electricity -->
+  <svg class="abs q" data-s="2" style="left:1010px;top:280px;--d:3" width="760" height="450" viewBox="0 0 760 450">
+    <text x="380" y="34" text-anchor="middle" font-size="32" fill="#f0c27a">Электричество</text>
+    <rect x="120" y="100" width="520" height="250" rx="40" fill="none" stroke="#f0c27a" stroke-width="5" opacity=".7"/>
+    <rect x="300" y="80" width="180" height="40" fill="#05080f"/>
+    <path d="M300 100 L318 80 L342 120 L366 80 L390 120 L414 80 L438 120 L462 80 L480 100" fill="none" stroke="#f0c27a" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="80" y="190" width="80" height="70" fill="#05080f"/>
+    <line x1="80" y1="205" x2="160" y2="205" stroke="#f0c27a" stroke-width="6"/><line x1="98" y1="240" x2="142" y2="240" stroke="#f0c27a" stroke-width="12"/>
+    <line x1="120" y1="190" x2="120" y2="205" stroke="#f0c27a" stroke-width="5"/><line x1="120" y1="240" x2="120" y2="260" stroke="#f0c27a" stroke-width="5"/>
+    <rect x="120" y="100" width="520" height="250" rx="40" fill="none" stroke="#fff6dd" stroke-width="6" class="flowE" stroke-linecap="round" opacity=".9"/>
+    <circle cx="640" cy="225" r="36" fill="#05080f" stroke="#f0c27a" stroke-width="3"/><text x="640" y="236" text-anchor="middle" font-size="30" fill="#f0c27a">V</text>
+    <g font-size="24" fill="#cfd8e6"><text x="30" y="300" text-anchor="middle">батарея</text><text x="390" y="62" text-anchor="middle">резистор</text><text x="696" y="290">напряжение</text><text x="380" y="410" text-anchor="middle">ток →</text></g>
+    <g class="fo" data-s="3" font-size="22" font-weight="700" fill="#05080f"><circle cx="64" cy="170" r="17" fill="#b8a0ff"/><text x="64" y="178" text-anchor="middle">1</text>
+      <circle cx="700" cy="170" r="17" fill="#b8a0ff"/><text x="700" y="178" text-anchor="middle">2</text><circle cx="500" cy="62" r="17" fill="#b8a0ff"/><text x="500" y="70" text-anchor="middle">3</text>
+      <circle cx="450" cy="402" r="17" fill="#b8a0ff"/><text x="450" y="410" text-anchor="middle">4</text></g>
+  </svg>
+  <div class="abs" style="left:140px;right:140px;top:790px">
+    <div class="row q" data-s="3" style="gap:16px"><span class="pill p">насос ↔ батарея</span><span class="pill p">давление ↔ напряжение</span><span class="pill p">узкая труба ↔ резистор</span><span class="pill p">поток ↔ ток</span></div>
+  </div>
+  <div class="B" style="bottom:80px">
+    <p class="lead q" data-s="4" data-u="5">природа разная — <span class="cp">отношения совпадают</span></p>
+  </div>
+  <div class="B" style="bottom:80px">
+    <p class="lead q" data-s="5">аналогия — механизм <span class="cg">обучения и творчества</span></p>
+  </div>
+</section>
+
+<!-- ============ 12. Прогнозирование ============ -->
+<section class="slide">
+  <div class="L" style="width:800px">
+    <div class="kicker r">Операция 5 · ⇢</div>
+    <h2 class="r" style="--d:1;font-size:92px;margin:.1em 0 .1em"><b class="gt">Прогнозирование</b></h2>
+    <p class="lead r" style="--d:2">продолжение паттерна</p>
+    <p class="lead q" data-s="1" style="margin-top:36px;font-size:32px">разум постоянно строит образы <b style="font-weight:500;color:#fff">возможного будущего</b></p>
+    <div class="q" data-s="2" style="display:flex;align-items:center;gap:22px;margin-top:30px">
+      <svg width="90" height="60" viewBox="0 0 90 60"><path d="M5 55 Q40 -10 85 40" fill="none" stroke="#3fd6c3" stroke-width="3" stroke-dasharray="5 6"/><circle cx="62" cy="14" r="9" fill="#f0c27a"/></svg>
+      <span style="font-size:30px;font-weight:300">где окажется движущийся объект</span></div>
+    <div class="q" data-s="3" style="display:flex;align-items:center;gap:22px;margin-top:16px">
+      <svg width="90" height="60" viewBox="0 0 90 60"><path d="M5 50 L25 40 L40 44 L58 26" fill="none" stroke="#7fb2ec" stroke-width="4"/><path d="M58 26 L85 10" stroke="#3fd6c3" stroke-width="4" stroke-dasharray="5 5"/></svg>
+      <span style="font-size:30px;font-weight:300">куда пойдёт изменяющаяся величина</span></div>
+    <div class="q" data-s="4" style="margin-top:36px"><span class="badge">действовать на опережение</span></div>
+  </div>
+  <svg class="abs r" style="left:960px;top:190px;--d:2" width="860" height="700" viewBox="0 0 860 700">
+    <defs><linearGradient id="cone" x1="0" x2="1"><stop offset="0" stop-color="#3fd6c3" stop-opacity=".35"/><stop offset="1" stop-color="#3fd6c3" stop-opacity=".04"/></linearGradient></defs>
+    <line x1="40" y1="620" x2="840" y2="620" stroke="#5a6578" stroke-width="2" marker-end="url(#ah)"/><line x1="40" y1="620" x2="40" y2="30" stroke="#5a6578" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="830" y="660" text-anchor="end" font-size="22" fill="#8e9bb0">время</text>
+    <line x1="480" y1="40" x2="480" y2="620" stroke="#9aa7bb" stroke-width="2" stroke-dasharray="6 8"/>
+    <text x="480" y="30" text-anchor="middle" font-size="22" fill="#cfd8e6">сейчас</text>
+    <text x="260" y="660" text-anchor="middle" font-size="24" fill="#7fb2ec">наблюдение</text><text x="660" y="660" text-anchor="middle" font-size="24" fill="#3fd6c3">прогноз</text>
+    <path class="fo" data-s="5" d="M480 290 Q640 200 820 40 L820 470 Q640 330 480 290 Z" fill="url(#cone)"/>
+    <text class="fo" data-s="5" x="790" y="420" text-anchor="end" font-size="22" fill="#3fd6c3">неопределённость</text>
+    <path class="draw" data-s="2" style="--d:4" pathLength="1" d="M70 560 C150 520 160 460 230 440 S330 400 370 340 S440 290 480 290" fill="none" stroke="#7fb2ec" stroke-width="5"/>
+    <g fill="#7fb2ec" class="fo" data-s="2"><circle cx="70" cy="556" r="9"/><circle cx="130" cy="520" r="9"/><circle cx="180" cy="470" r="9"/><circle cx="235" cy="446" r="9"/><circle cx="300" cy="414" r="9"/><circle cx="360" cy="352" r="9"/><circle cx="420" cy="312" r="9"/><circle cx="476" cy="292" r="9"/></g>
+    <g class="fo" data-s="3"><path d="M480 290 Q640 270 820 220" fill="none" stroke="#3fd6c3" stroke-width="4" stroke-dasharray="12 10"/>
+      <circle r="12" fill="#3fd6c3" filter="url(#glow)"><animateMotion dur="2.6s" repeatCount="indefinite" path="M480 290 Q640 270 820 220"/></circle></g>
+  </svg>
+</section>
+
+<!-- ============ 13. Пять преобразований ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Итог</div>
+    <h2 class="r" style="--d:1">Пять способов преобразования информации</h2>
+  </div>
+  <div class="abs" style="left:230px;right:230px;top:280px">
+    <div class="sum">
+      <div class="sr q cb" data-s="1"><div class="gl">≠</div><b>Сравнение</b><span class="pill">свойства</span><div class="flowar"><i></i></div><span class="pill b">отношения</span></div>
+      <div class="sr q ct" data-s="2"><div class="gl">≈</div><b>Категоризация</b><span class="pill">многообразие</span><div class="flowar"><i></i></div><span class="pill t">общность</span></div>
+      <div class="sr q cg" data-s="3"><div class="gl">→</div><b>Причинность</b><span class="pill">события</span><div class="flowar"><i></i></div><span class="pill g">механизм</span></div>
+      <div class="sr q cp" data-s="4"><div class="gl">↔</div><b>Аналогия</b><span class="pill">одна структура</span><div class="flowar"><i></i></div><span class="pill p">другая структура</span></div>
+      <div class="sr q cr" data-s="5"><div class="gl">⇢</div><b>Прогнозирование</b><span class="pill">наблюдаемое</span><div class="flowar"><i></i></div><span class="pill" style="color:var(--R);border-color:rgba(240,143,115,.5)">возможное</span></div>
+    </div>
+  </div>
+  <div class="B" style="bottom:60px"><p class="small q" data-s="6" style="font-size:26px">не исчерпывающий набор и не доказанный базис — <span class="cg">отправная точка</span></p></div>
+</section>
+
+<!-- ============ 14. Часть III ============ -->
+<section class="slide">
+  <div class="C">
+    <div class="num q" data-s="0"><span class="gf">III</span></div>
+    <div class="kicker q" data-s="0" style="--d:2;margin-top:20px">Часть третья</div>
+    <h2 class="q" data-s="1" style="font-size:80px">Композиция когнитивных примитивов</h2>
+    <p class="small q" data-s="1" style="--d:3">как из простого рождается сложное</p>
+  </div>
+</section>
+
+<!-- ============ 15. Композиция ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Композиция</div>
+    <h2 class="r" style="--d:1">От примитива к <b class="gf">когнитивной конструкции</b></h2>
+  </div>
+  <svg class="abs" style="left:100px;top:270px" width="1720" height="560" viewBox="0 0 1720 560" id="compo">
+    <g class="fo" data-s="1">
+      <g font-size="26" fill="#cfd8e6" text-anchor="middle">
+        <rect x="70" y="10" width="220" height="60" rx="30" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.25)"/><text x="180" y="49">Наблюдение</text>
+        <rect x="400" y="10" width="220" height="60" rx="30" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.25)"/><text x="510" y="49">Опыт</text>
+        <rect x="730" y="10" width="220" height="60" rx="30" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.25)"/><text x="840" y="49">Контекст</text></g>
+      <g fill="none" stroke="#5a6578" stroke-width="2.5"><path d="M180 72 V218" marker-end="url(#ah)"/><path d="M510 72 V218" marker-end="url(#ah)"/><path d="M840 72 V218" marker-end="url(#ah)"/></g>
+      <g fill="#cfd8e6"><circle r="6"><animateMotion dur="1.6s" repeatCount="indefinite" path="M180 72 V218"/></circle><circle r="6"><animateMotion dur="1.6s" begin="-.5s" repeatCount="indefinite" path="M510 72 V218"/></circle><circle r="6"><animateMotion dur="1.6s" begin="-1s" repeatCount="indefinite" path="M840 72 V218"/></circle></g>
+    </g>
+    <g id="compoNodes"></g>
+  </svg>
+  <div class="B" style="bottom:70px">
+    <div class="formula q" data-s="5">F = P<sub>n</sub> ∘ … ∘ P<sub>2</sub> ∘ P<sub>1</sub></div>
+    <p class="small q" data-s="5" style="--d:3;margin-top:10px">цепочка операций · разветвлённый граф · динамическая система с обратными связями</p>
+  </div>
+</section>
+
+<!-- ============ 16. Анатомия одной мысли ============ -->
+<section class="slide">
+  <svg class="abs r" style="left:60px;top:130px" width="1020" height="840" viewBox="0 0 1020 840">
+    <line x1="20" y1="790" x2="1000" y2="790" stroke="#5a6578" stroke-width="2"/>
+    <path d="M80 650 Q380 -40 715 365" fill="none" stroke="#5a6578" stroke-width="2" stroke-dasharray="4 10"/>
+    <g class="fo" data-s="5" fill="#f0c27a"><circle cx="140" cy="523" r="22" opacity=".18"/><circle cx="232" cy="373" r="22" opacity=".28"/><circle cx="326" cy="273" r="22" opacity=".4"/>
+      <g stroke="#7fb2ec" stroke-width="3" fill="none"><path d="M156 500 L214 398" marker-end="url(#ah)"/><path d="M250 355 L306 290" marker-end="url(#ah)"/></g></g>
+    <path class="fo" data-s="7" d="M421 222 Q564 183 715 365" fill="none" stroke="#f0c27a" stroke-width="5" stroke-dasharray="14 10" filter="url(#glow)"/>
+    <g class="fo" data-s="6" transform="translate(900 250)"><path d="M-80 30 C-110 30 -110 -10 -84 -14 C-90 -50 -40 -60 -26 -36 C-14 -66 40 -62 40 -30 C70 -34 80 10 50 24 Z" fill="rgba(184,160,255,.1)" stroke="#b8a0ff" stroke-width="3"/>
+      <path d="M-70 10 Q-30 -40 20 0" fill="none" stroke="#b8a0ff" stroke-width="2" stroke-dasharray="4 5"/><path d="M-60 18 Q-20 -24 30 12" fill="none" stroke="#b8a0ff" stroke-width="2" stroke-dasharray="4 5"/>
+      <text x="-14" y="62" text-anchor="middle" font-size="22" fill="#b8a0ff">опыт</text><circle cx="-60" cy="56" r="6" fill="#b8a0ff"/><circle cx="-48" cy="76" r="4" fill="#b8a0ff"/></g>
+    <!-- figure -->
+    <g stroke="#cfd8e6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <circle cx="830" cy="430" r="36" fill="#05080f"/>
+      <path d="M830 468 V630"/><path d="M830 630 L790 780"/><path d="M830 630 L876 780"/>
+      <path d="M830 500 L770 440 L728 378"/><path d="M830 500 L876 580"/></g>
+    <circle class="fo" data-s="8" cx="722" cy="370" r="40" fill="rgba(240,194,122,.25)" filter="url(#soft)"/>
+    <circle cx="722" cy="370" r="14" fill="#cfd8e6"/>
+    <g class="fo" data-s="8" fill="none" stroke="#f0c27a" stroke-width="3"><path d="M670 330 A60 60 0 0 1 760 320" marker-end="url(#ahG)"/><path d="M770 420 A60 60 0 0 1 680 425" marker-end="url(#ahG)"/></g>
+    <g class="fo" data-s="3"><path d="M806 420 L760 400" stroke="#3fd6c3" stroke-width="2" stroke-dasharray="3 6"/></g>
+    <!-- ball -->
+    <g><animateMotion dur="3.4s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.8;1" calcMode="linear" path="M80 650 Q380 -40 712 362"/>
+      <circle r="22" fill="#f0c27a" filter="url(#glow)"/><path d="M-22 0 Q0 -10 22 0 M-14 -16 Q0 0 -14 16" stroke="#05080f" stroke-width="2" fill="none" opacity=".5"/>
+      <rect class="fo" data-s="3" x="-38" y="-38" width="76" height="76" rx="6" fill="none" stroke="#3fd6c3" stroke-width="3" stroke-dasharray="10 6"/>
+      <text class="fo" data-s="4" y="-50" text-anchor="middle" font-size="24" fill="#3fd6c3">мяч · 0.97</text></g>
+  </svg>
+  <div class="abs q" data-s="1" style="left:120px;top:160px"><span class="pill g" style="font-size:30px">≈ 0,5 секунды</span></div>
+  <div class="abs" style="left:1100px;width:740px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center">
+    <div class="kicker r">Пример</div>
+    <h2 class="r" style="--d:1;font-size:66px;margin:.15em 0 .1em">Анатомия одной мысли</h2>
+    <p class="small q" data-s="2" style="font-size:26px">каскад когнитивных операций</p>
+    <div class="steps">
+      <div class="q" data-s="3"><em>1</em><i class="ct">◎</i>Обнаружить движущийся объект</div>
+      <div class="q" data-s="4"><em>2</em><i class="ct">≈</i>Узнать: это мяч</div>
+      <div class="q" data-s="5"><em>3</em><i class="cb">≠</i>Сравнить положения</div>
+      <div class="q" data-s="6"><em>4</em><i class="cp">↔</i>Вспомнить похожий опыт</div>
+      <div class="q" data-s="7"><em>5</em><i class="cr">⇢</i>Предсказать траекторию</div>
+      <div class="q" data-s="8"><em>6</em><i class="cg">→</i>Выбрать и корректировать движение</div>
+    </div>
+    <p class="lead q" data-s="9" style="margin-top:34px;font-size:30px">единое действие = <span class="cg">композиция механизмов</span></p>
+  </div>
+</section>
+
+<!-- ============ 17. Один примитив — много проявлений ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Инвариантность</div>
+    <h2 class="r" style="--d:1">Один примитив — <b class="gb">множество проявлений</b></h2>
+  </div>
+  <div class="abs" style="left:110px;right:110px;top:270px">
+    <div class="pans">
+      <div class="pan card q" data-s="1" style="width:400px"><svg width="330" height="200" viewBox="0 0 330 200">
+        <rect x="10" y="10" width="150" height="180" rx="10" fill="#1b222c"/><rect x="170" y="10" width="150" height="180" rx="10" fill="#c3cfdd"/>
+        <rect x="55" y="70" width="60" height="60" rx="6" fill="#7b8899"/><rect x="215" y="70" width="60" height="60" rx="6" fill="#7b8899"/></svg>
+        <h3 class="cb">Яркость</h3><span>визуальное восприятие</span></div>
+      <div class="pan card q" data-s="2" style="width:400px"><svg width="330" height="200" viewBox="0 0 330 200">
+        <path d="M10 190 L90 90 L170 190 Z" fill="#7fb2ec" opacity=".85"/><path d="M140 190 L240 20 L325 190 Z" fill="#3fd6c3" opacity=".85"/>
+        <g stroke="#f0c27a" stroke-width="2" stroke-dasharray="5 5"><line x1="90" y1="90" x2="300" y2="90"/><line x1="240" y1="20" x2="300" y2="20"/></g>
+        <path d="M300 22 V88" stroke="#f0c27a" stroke-width="3" marker-start="url(#ahG)" marker-end="url(#ahG)"/></svg>
+        <h3 class="ct">Размеры</h3><span>пространство</span></div>
+      <div class="pan card q" data-s="3" style="width:400px"><svg width="330" height="200" viewBox="0 0 330 200">
+        <line x1="10" y1="190" x2="320" y2="190" stroke="#5a6578"/><line x1="10" y1="190" x2="10" y2="10" stroke="#5a6578"/>
+        <path class="draw" data-s="3" pathLength="1" d="M10 170 L70 140 L130 155 L190 90 L250 100 L320 24" stroke="#3fd6c3" stroke-width="4" fill="none"/>
+        <path class="draw" data-s="3" style="--d:2" pathLength="1" d="M10 120 L70 150 L130 90 L190 120 L250 70 L320 96" stroke="#f0c27a" stroke-width="4" fill="none"/></svg>
+        <h3 class="cg">Динамика</h3><span>экономика</span></div>
+      <div class="pan card q" data-s="4" style="width:400px"><svg width="330" height="200" viewBox="0 0 330 200">
+        <path d="M165 195 V120 L60 40 M165 120 L270 40" stroke="#b8a0ff" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="60" cy="36" r="22" fill="#3fd6c3"/><circle cx="270" cy="36" r="22" fill="#f0c27a"/><text x="165" y="80" text-anchor="middle" font-size="40" fill="#cfd8e6">?</text></svg>
+        <h3 class="cp">Альтернативы</h3><span>принятие решений</span></div>
+    </div>
+  </div>
+  <svg class="abs fo" data-s="5" style="left:0;top:650px" width="1920" height="180" viewBox="0 0 1920 180">
+    <g fill="none" stroke="rgba(154,167,187,.5)" stroke-width="2" stroke-dasharray="6 8"><path d="M310 0 C310 80 820 60 900 110"/><path d="M740 0 C740 60 880 80 920 100"/><path d="M1180 0 C1180 60 1040 80 1000 100"/><path d="M1610 0 C1610 80 1100 60 1020 110"/></g>
+    <circle cx="960" cy="120" r="54" fill="#05080f" stroke="#7fb2ec" stroke-width="3" filter="url(#glow)"/>
+    <text x="960" y="142" text-anchor="middle" font-size="64" fill="#7fb2ec">≠</text>
+  </svg>
+  <div class="B" style="bottom:70px">
+    <p class="lead q" data-s="5" style="--d:2">общая операция: <b style="font-weight:500;color:#fff">обнаружение и оценка различий</b></p>
+    <p class="small q" data-s="6" style="margin-top:10px;font-size:26px">инвариантность → кандидаты в <span class="cg">универсальные строительные блоки</span></p>
+  </div>
+</section>
+
+<!-- ============ 18. Три уровня ============ -->
+<section class="slide">
+  <div class="T" style="top:70px">
+    <div class="kicker r">Паттерн</div>
+    <h2 class="r" style="--d:1">Три уровня существования паттерна</h2>
+  </div>
+  <div class="abs" style="left:130px;right:130px;top:250px">
+    <div class="tier card q" data-s="1"><div><div class="k">Уровень 1 · мир</div><b class="cb">Паттерн в мире</b><span>неоднородность свойства</span></div>
+      <svg width="1110" height="120" viewBox="0 0 1110 120" id="lv1"></svg></div>
+    <div class="conn q" data-s="2">↓ &nbsp;восприятие</div>
+    <div class="tier card q" data-s="2"><div><div class="k">Уровень 2 · знание</div><b class="ct">Внутреннее представление</b><span>выделенное и закодированное различие</span></div>
+      <svg width="1110" height="120" viewBox="0 0 1110 120" id="lv2"></svg></div>
+    <div class="conn q" data-s="3">↓ &nbsp;интерпретация и использование</div>
+    <div class="tier card q" data-s="3"><div><div class="k">Уровень 3 · мышление</div><b class="cp">Операция</b><span>сравнить · направление · действие</span></div>
+      <svg width="1110" height="120" viewBox="0 0 1110 120">
+        <g fill="none" stroke="#b8a0ff" stroke-linecap="round"><path d="M20 60 H150" stroke-width="3" marker-end="url(#ah)"/><path d="M220 60 H370" stroke-width="5" marker-end="url(#ah)"/><path d="M440 60 H610" stroke-width="7" marker-end="url(#ah)"/><path d="M680 60 H870" stroke-width="9" marker-end="url(#ah)"/></g>
+        <circle cx="990" cy="60" r="46" fill="none" stroke="#f0c27a" stroke-width="4"/><circle cx="990" cy="60" r="26" fill="none" stroke="#f0c27a" stroke-width="4"/><circle cx="990" cy="60" r="9" fill="#f0c27a" class="pulse"/>
+        <circle r="8" fill="#fff"><animateMotion dur="2.2s" repeatCount="indefinite" path="M20 60 H960"/></circle>
+        <g font-size="20" fill="#8e9bb0" text-anchor="middle"><text x="85" y="108">сравнить</text><text x="295" y="108">направление</text><text x="525" y="108">оценка</text><text x="775" y="108">действие</text></g></svg></div>
+  </div>
+  <div class="B" style="bottom:56px"><p class="lead q" data-s="4" style="font-size:30px"><span class="cb">структура реальности</span> · <span class="ct">структура знания</span> · <span class="cp">структура мышления</span></p></div>
+</section>
+
+<!-- ============ 19. Часть IV ============ -->
+<section class="slide">
+  <div class="C">
+    <div class="num q" data-s="0"><span class="gf">IV</span></div>
+    <div class="kicker q" data-s="0" style="--d:2;margin-top:20px">Часть четвёртая</div>
+    <h2 class="q" data-s="1" style="font-size:80px">Архитектура когнитивных систем</h2>
+    <p class="small q" data-s="1" style="--d:3">от биологического к искусственному</p>
+  </div>
+</section>
+
+<!-- ============ 20. Цикл ============ -->
+<section class="slide">
+  <div class="L" style="width:760px">
+    <div class="kicker r">Архитектура</div>
+    <h2 class="r" style="--d:1;font-size:80px">От восприятия <b class="gg">к действию</b></h2>
+    <p class="lead q" data-s="0" style="margin-top:20px">мышление не существует в вакууме</p>
+    <p class="lead q" data-s="1" style="margin-top:16px">оно — часть <b style="font-weight:500;color:#fff">замкнутого цикла</b> взаимодействия с миром</p>
+    <p class="lead q" data-s="3" style="margin-top:16px"><span class="cg">результат действия</span> → новая информация</p>
+    <p class="lead q" data-s="4" style="margin-top:16px">примитивы превращают восприятие в <span class="ct">осмысленное действие</span></p>
+  </div>
+  <svg class="abs" style="left:960px;top:140px" width="880" height="800" viewBox="0 0 880 800">
+    <g class="fo" data-s="1">
+      <circle cx="440" cy="400" r="290" fill="none" stroke="rgba(154,167,187,.35)" stroke-width="3"/>
+      <path class="draw" data-s="3" pathLength="1" d="M164 310 A290 290 0 0 1 380 116" fill="none" stroke="#f0c27a" stroke-width="7" filter="url(#glow)"/>
+      <text class="fo" data-s="3" x="210" y="170" text-anchor="middle" font-size="24" fill="#f0c27a" transform="rotate(-40 210 170)">обратная связь</text>
+    </g>
+    <g class="fo" data-s="2"><circle r="12" fill="#fff" filter="url(#glow)"><animateMotion dur="5s" repeatCount="indefinite" path="M440 110 A290 290 0 1 1 439.9 110"/></circle>
+      <circle r="8" fill="#3fd6c3"><animateMotion dur="5s" begin="-2.5s" repeatCount="indefinite" path="M440 110 A290 290 0 1 1 439.9 110"/></circle></g>
+    <g id="loopNodes"></g>
+    <g class="fo" data-s="4"><g><animateTransform attributeName="transform" type="rotate" from="0 440 400" to="360 440 400" dur="40s" repeatCount="indefinite"/>
+      <g font-size="44" text-anchor="middle" font-family="Segoe UI Symbol,Segoe UI,sans-serif"><text x="440" y="300" fill="#7fb2ec">≠</text><text x="527" y="350" fill="#3fd6c3">≈</text><text x="527" y="470" fill="#f0c27a">→</text><text x="440" y="520" fill="#b8a0ff">↔</text><text x="353" y="470" fill="#f08f73">⇢</text><text x="353" y="350" fill="#9aa7bb">∘</text></g></g>
+      <text x="440" y="396" text-anchor="middle" font-size="24" fill="#cfd8e6">когнитивные</text><text x="440" y="426" text-anchor="middle" font-size="24" fill="#cfd8e6">примитивы</text></g>
+  </svg>
+</section>
+
+<!-- ============ 21. Машинное зрение ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Применение</div>
+    <h2 class="r" style="--d:1">Примитивы в <b class="gt">машинном зрении</b></h2>
+  </div>
+  <div class="abs" style="left:90px;right:90px;top:270px">
+    <div class="pans" id="cvPanels">
+      <div class="pan card q" data-s="1" style="width:410px"><svg width="360" height="270" viewBox="0 0 360 270" id="cv1"></svg><h3 class="cm">1 · Пиксели</h3><span>сенсорные данные</span></div>
+      <div class="pan card q" data-s="2" style="width:410px"><svg width="360" height="270" viewBox="0 0 360 270" id="cv2"></svg><h3 class="cb">2 · ≠ Различия</h3><span>градиент и границы</span></div>
+      <div class="pan card q" data-s="3" style="width:410px"><svg width="360" height="270" viewBox="0 0 360 270" id="cv3"></svg><h3 class="ct">3 · ∘ Структура</h3><span>группировка элементов</span></div>
+      <div class="pan card q" data-s="4" style="width:410px"><svg width="360" height="270" viewBox="0 0 360 270" id="cv4"></svg><h3 class="cp">4 · ≈ Категория</h3><span>это объект</span></div>
+    </div>
+  </div>
+  <div class="abs" style="left:140px;right:140px;top:790px">
+    <div class="row q" data-s="5" style="gap:16px"><span class="pill">оператор Собеля</span><span class="pill">свёртка</span><span class="pill">разность соседей</span><span style="font-size:40px;color:var(--mute)">→</span><span class="pill b" style="font-size:32px">≠ различие</span></div>
+    <p class="lead q" data-s="6" style="text-align:center;margin-top:30px;font-size:30px">примитив — слово <span class="ct">архитектурного языка</span>, а не название функции в программе</p>
+  </div>
+</section>
+
+<!-- ============ 22. ИИ ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Реализация</div>
+    <h2 class="r" style="--d:1">Примитивы и <b class="gp">искусственный интеллект</b></h2>
+  </div>
+  <div class="abs" style="left:130px;right:130px;top:280px">
+    <div class="pans">
+      <div class="pan card q" data-s="1" style="width:520px"><svg width="460" height="300" viewBox="0 0 460 300">
+        <g font-size="26" text-anchor="middle" fill="#e9eef7">
+          <rect x="40" y="20" width="160" height="62" rx="12" fill="rgba(127,178,236,.15)" stroke="#7fb2ec" stroke-width="2"/><text x="120" y="60">ЕСЛИ A</text>
+          <rect x="260" y="20" width="160" height="62" rx="12" fill="rgba(127,178,236,.15)" stroke="#7fb2ec" stroke-width="2"/><text x="340" y="60">И B</text>
+          <rect x="150" y="170" width="160" height="62" rx="12" fill="rgba(127,178,236,.3)" stroke="#7fb2ec" stroke-width="3"/><text x="230" y="210">ТО C</text></g>
+        <g stroke="#7fb2ec" stroke-width="3" fill="none"><path d="M120 84 L210 166" marker-end="url(#ah)"/><path d="M340 84 L250 166" marker-end="url(#ah)"/></g>
+        <text x="230" y="285" text-anchor="middle" font-size="30" font-family="Georgia,serif" font-style="italic" fill="#7fb2ec">A ∧ B → C</text></svg>
+        <h3 class="cb">Символьный</h3><span>явно определённые операции</span></div>
+      <div class="pan card q" data-s="2" style="width:520px"><svg width="460" height="300" viewBox="0 0 460 300" id="nnSvg"></svg>
+        <h3 class="ct">Нейросетевой</h3><span>выученные распределённые преобразования</span></div>
+      <div class="pan card q" data-s="3" style="width:520px"><svg width="460" height="300" viewBox="0 0 460 300" id="hySvg">
+        <g font-size="24" text-anchor="middle" fill="#e9eef7"><rect x="70" y="14" width="140" height="54" rx="12" fill="rgba(184,160,255,.18)" stroke="#b8a0ff" stroke-width="2"/><text x="140" y="49">правило</text>
+          <rect x="250" y="14" width="140" height="54" rx="12" fill="rgba(184,160,255,.18)" stroke="#b8a0ff" stroke-width="2"/><text x="320" y="49">символ</text></g>
+        <g stroke="#b8a0ff" stroke-width="3" fill="none"><path d="M140 70 V118" marker-end="url(#ah)" marker-start="url(#ah)"/><path d="M320 70 V118" marker-end="url(#ah)" marker-start="url(#ah)"/></g></svg>
+        <h3 class="cp">Гибридный</h3><span>сочетание явных и выученных механизмов</span></div>
+    </div>
+  </div>
+  <div class="B" style="bottom:80px"><p class="lead q" data-s="4">функциональный примитив <span class="cg">≠</span> отдельный нейронный или программный модуль</p></div>
+</section>
+
+<!-- ============ 23. Часть V ============ -->
+<section class="slide">
+  <div class="C">
+    <div class="num q" data-s="0"><span class="gf">V</span></div>
+    <div class="kicker q" data-s="0" style="--d:2;margin-top:20px">Часть пятая</div>
+    <h2 class="q" data-s="1" style="font-size:80px">Язык когнитивных примитивов</h2>
+    <p class="small q" data-s="1" style="--d:3">перспектива дальнейшего исследования</p>
+  </div>
+</section>
+
+<!-- ============ 24. Алфавит ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Язык</div>
+    <h2 class="r" style="--d:1">Когнитивный <b class="gf">алфавит</b></h2>
+  </div>
+  <div class="abs" style="left:100px;right:100px;top:280px">
+    <div class="gt-row">
+      <div class="tile q zoom cb" data-s="1"><div class="g">≠</div><span>различие</span></div>
+      <div class="tile q zoom ct" data-s="2"><div class="g">≈</div><span>общность</span></div>
+      <div class="tile q zoom cg" data-s="3"><div class="g">→</div><span>причинность</span></div>
+      <div class="tile q zoom cp" data-s="4"><div class="g">↔</div><span>аналогия</span></div>
+      <div class="tile q zoom cr" data-s="5"><div class="g">⇢</div><span>прогноз</span></div>
+      <div class="tile q zoom cm" data-s="6"><div class="g">∘</div><span>композиция</span></div>
+    </div>
+  </div>
+  <div class="abs" style="left:200px;right:200px;top:580px;display:flex;flex-direction:column;gap:30px;align-items:center">
+    <div class="row q" data-s="7" style="gap:16px;font-size:34px">
+      <span class="pill">А</span><span class="pill">Б</span><span class="pill">В</span><span class="cm">→</span><span class="pill">слово</span><span class="cm">→</span><span class="pill">предложение</span></div>
+    <div class="row q" data-s="8" style="gap:14px;font-size:34px">
+      <span class="pill b">≠</span><span class="pill t">≈</span><span class="pill p">↔</span><span class="pill g">→</span><span class="pill" style="color:var(--R)">⇢</span><span class="cm">→</span><span class="pill g" style="font-size:32px">когнитивное выражение</span></div>
+    <div class="row q" data-s="9" style="gap:14px;margin-top:10px"><span class="small" style="font-size:26px">нужны ещё:</span><span class="pill">семантика</span><span class="pill">правила композиции</span><span class="pill">контекст</span><span class="pill">интерпретация</span></div>
+  </div>
+</section>
+
+<!-- ============ 25. Semantic Genome ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Перспектива</div>
+    <h2 class="r" style="--d:1">От алфавита к <b class="gf">Semantic Genome</b></h2>
+  </div>
+  <svg class="abs" style="left:160px;top:250px" width="1600" height="640" viewBox="0 0 1600 640">
+    <g class="fo" data-s="0">
+      <g id="sgGlyphs"></g>
+      <rect x="560" y="170" width="480" height="96" rx="48" fill="rgba(184,160,255,.16)" stroke="#b8a0ff" stroke-width="3" filter="url(#glow)"/>
+      <text x="800" y="230" text-anchor="middle" font-size="40" fill="#fff">Semantic Genome</text></g>
+    <g class="fo" data-s="1" font-size="26" text-anchor="middle">
+      <rect x="40" y="180" width="440" height="76" rx="38" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.25)"/><text x="260" y="227" fill="#cfd8e6">что: объекты · свойства · отношения</text>
+      <rect x="1120" y="180" width="440" height="76" rx="38" fill="rgba(240,194,122,.1)" stroke="#f0c27a" stroke-width="2"/><text x="1340" y="227" fill="#f0c27a">как: операции над знанием</text>
+      <path d="M482 218 H556 M1044 218 H1118" stroke="#5a6578" stroke-width="2"/></g>
+    <g class="fo" data-s="2">
+      <g fill="none" stroke="#7fb2ec" stroke-width="2.5"><path d="M800 268 C800 320 330 300 330 358" marker-end="url(#ah)"/><path d="M800 268 V358" marker-end="url(#ah)"/><path d="M800 268 C800 320 1270 300 1270 358" marker-end="url(#ah)"/></g>
+      <g font-size="30" text-anchor="middle" fill="#e9eef7">
+        <rect x="160" y="362" width="340" height="80" rx="20" fill="rgba(127,178,236,.12)" stroke="#7fb2ec" stroke-width="2"/><text x="330" y="412">Моделирование</text>
+        <rect x="630" y="362" width="340" height="80" rx="20" fill="rgba(127,178,236,.12)" stroke="#7fb2ec" stroke-width="2"/><text x="800" y="412">Реконструкция</text>
+        <rect x="1100" y="362" width="340" height="80" rx="20" fill="rgba(127,178,236,.12)" stroke="#7fb2ec" stroke-width="2"/><text x="1270" y="412">Прогнозирование</text></g>
+      <g fill="none" stroke="#f0c27a" stroke-width="2.5"><path d="M330 444 C330 500 800 480 800 528" marker-end="url(#ahG)"/><path d="M800 444 V528" marker-end="url(#ahG)"/><path d="M1270 444 C1270 500 800 480 800 528" marker-end="url(#ahG)"/></g>
+      <rect x="430" y="532" width="740" height="80" rx="20" fill="rgba(240,194,122,.12)" stroke="#f0c27a" stroke-width="2"/>
+      <text x="800" y="582" text-anchor="middle" font-size="30" fill="#f0c27a">предметно-ориентированная система</text>
+      <g fill="#fff"><circle r="6"><animateMotion dur="1.8s" repeatCount="indefinite" path="M800 268 V358"/></circle><circle r="6"><animateMotion dur="1.8s" begin="-.9s" repeatCount="indefinite" path="M800 444 V528"/></circle></g>
+    </g>
+  </svg>
+  <div class="B" style="bottom:56px"><span class="badge q" data-s="3">гипотеза: от статического представления знаний — к операционному</span></div>
+</section>
+
+<!-- ============ 26. Заключение ============ -->
+<section class="slide">
+  <div class="C">
+    <div class="kicker r">Заключение</div>
+    <div class="row q" data-s="0" style="gap:16px;margin-top:30px"><span class="pill">знания</span><span class="pill">нейроны</span><span class="pill">обучение</span><span class="cm" style="font-size:36px">+</span><span class="pill g" style="font-size:30px">элементарные способы преобразования информации</span></div>
+    <svg class="q" data-s="1" style="margin-top:40px" width="900" height="200" viewBox="0 0 900 200">
+      <g style="color:#b8a0ff"><use href="#brain" x="40" y="10" width="200" height="180"/></g>
+      <g style="color:#f0c27a"><use href="#chip" x="670" y="10" width="180" height="180"/></g>
+      <path d="M250 100 H650" stroke="rgba(154,167,187,.4)" stroke-width="2" stroke-dasharray="6 8"/>
+      <g font-size="34" text-anchor="middle" font-family="Segoe UI Symbol,Segoe UI,sans-serif">
+        <text fill="#7fb2ec">≠<animateMotion dur="3s" repeatCount="indefinite" path="M260 110 H640"/></text>
+        <text fill="#3fd6c3">≈<animateMotion dur="3s" begin="-1s" repeatCount="indefinite" path="M640 110 H260"/></text>
+        <text fill="#f08f73">⇢<animateMotion dur="3s" begin="-2s" repeatCount="indefinite" path="M260 110 H640"/></text></g>
+      <text x="450" y="60" text-anchor="middle" font-size="26" fill="#cfd8e6">общий язык</text>
+      <text x="140" y="196" text-anchor="middle" font-size="20" fill="#8e9bb0">естественные</text><text x="760" y="196" text-anchor="middle" font-size="20" fill="#8e9bb0">искусственные</text>
+    </svg>
+    <blockquote class="q" data-s="2" style="margin-top:50px;text-shadow:0 0 30px rgba(5,8,15,.9)">Сложность мышления может быть свойством <b class="gf" style="font-weight:500">организации</b>, а не только свойством элементов</blockquote>
+  </div>
+</section>
+
+<!-- ============ 27. Что дальше ============ -->
+<section class="slide">
+  <div class="T">
+    <div class="kicker r">Что дальше</div>
+    <h2 class="r" style="--d:1">Исследование самих примитивов</h2>
+  </div>
+  <div class="abs q" data-s="1" data-u="7" style="left:200px;right:200px;top:300px">
+    <div class="topics">
+      <div class="card q" data-s="1"><b class="cb">Неоднородность</b><span>различие · контраст · градиент</span></div>
+      <div class="card q" data-s="2"><b class="ct">Общность</b><span>сходство · инвариантность · категория</span></div>
+      <div class="card q" data-s="3"><b class="cg">Связность</b><span>отношения · зависимости · причинность</span></div>
+      <div class="card q" data-s="4"><b class="cp">Организация</b><span>структура · иерархия · композиция</span></div>
+      <div class="card q" data-s="5"><b class="cr">Динамика</b><span>изменение · тенденция · прогноз</span></div>
+      <div class="card q" data-s="6"><b style="color:#cfd8e6">Соответствие</b><span>аналогия · отображение · перенос</span></div>
+    </div>
+  </div>
+  <div class="abs q" data-s="7" data-a="8" style="left:200px;right:200px;top:300px" data-u="9">
+    <table class="tb"><tr><th>Сущность</th><th>Вопрос</th><th>Пример</th></tr>
+      <tr><td>Структурный примитив</td><td>Что существует?</td><td>Неоднородность</td></tr>
+      <tr><td>Репрезентационный примитив</td><td>Как это представлено?</td><td>Поле значений</td></tr>
+      <tr><td>Операционный примитив</td><td>Что с этим можно сделать?</td><td>Вычисление градиента</td></tr></table>
+  </div>
+  <div class="C q" data-s="9" style="padding-top:120px"><h2 style="font-size:76px;text-shadow:0 0 30px rgba(5,8,15,.9)">Здесь начинается исследование<br><b class="gf" style="font-weight:500">архитектуры мышления</b></h2></div>
+</section>
+
+<!-- ============ 28. Титры ============ -->
+<section class="slide">
+  <div class="C">
+    <div class="kicker r">Semantic Genome</div>
+    <h1 class="r" style="--d:1;font-size:120px"><span class="gf">Когнитивные примитивы</span></h1>
+    <h2 class="r" style="--d:2;font-size:56px;margin-top:0">архитектура мышления</h2>
+    <div class="credits r" style="--d:4;margin-top:40px">
+      <b>Голос</b> — Silero TTS (eugene) &nbsp;·&nbsp; <b>Музыка</b> — генерируется в браузере в реальном времени<br>
+      <b>Иллюстрации и анимация</b> — SVG и Canvas, без внешних библиотек
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div id="hud"><div id="bar"></div></div>
+<div id="pageno"></div>
+<div id="icons">
+  <div id="voice" title="Голос (V)">ГОЛОС</div>
+  <div id="captions" title="Субтитры (C)">СУБТИТРЫ</div>
+  <div id="music" title="Музыка (M)"><i></i><i></i><i></i><i></i></div>
+</div>
+<div id="cap"></div>
+<div id="toast"></div>
+
+<div id="start">
+  <div class="s">фильм-лекция</div>
+  <div class="t" style="margin-top:14px"><span class="gf">Когнитивные примитивы</span></div>
+  <div class="s" style="margin-top:10px">архитектура мышления</div>
+  <div class="play"></div>
+  <div class="keys">
+    <b>→</b> далее &nbsp;·&nbsp; <b>←</b> назад &nbsp;·&nbsp; <b>Пробел</b> пауза &nbsp;·&nbsp; <b>F</b> полный экран<br>
+    <b>V</b> голос &nbsp;·&nbsp; <b>C</b> субтитры &nbsp;·&nbsp; <b>M</b> музыка &nbsp;·&nbsp; <b>+</b><b>−</b> громкость музыки &nbsp;·&nbsp; <b>A</b> автопоказ
+  </div>
+</div>
+
+<script src="voice/timings.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+/* ================= stage scaling ================= */
+const stage = $('#stage');
+let SCALE = 1, OX = 0, OY = 0;
+function fit(){ SCALE = Math.min(innerWidth/1920, innerHeight/1080); OX = innerWidth/2 - 960*SCALE; OY = innerHeight/2 - 540*SCALE;
+  stage.style.transform = `translate(-50%,-50%) scale(${SCALE})`; }
+addEventListener('resize', fit); fit();
+
+/* ================= generated illustrations ================= */
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
+const svgAdd = (parent, html) => parent.insertAdjacentHTML('beforeend', html);
+const COL = { B:'#7fb2ec', T:'#3fd6c3', G:'#f0c27a', P:'#b8a0ff', R:'#f08f73', S:'#9aa7bb' };
+
+// categorisation: 15 objects (trees / cars / houses) scattered, then sorted into bins
+(() => { const g = $('#catIcons'); if (!g) return;
+  const tree = (v, c) => v === 0 ? `<rect x="-6" y="10" width="12" height="34" rx="3" fill="#8a6a4a"/><circle cy="-10" r="30" fill="${c}"/>`
+    : v === 1 ? `<rect x="-6" y="18" width="12" height="26" rx="3" fill="#8a6a4a"/><path d="M0 -46 L30 22 L-30 22 Z" fill="${c}"/>`
+    : `<rect x="-5" y="8" width="10" height="36" rx="3" fill="#8a6a4a"/><ellipse cy="-14" rx="24" ry="34" fill="${c}"/>`;
+  const car = (v, c) => `<rect x="-44" y="-4" width="88" height="30" rx="10" fill="${c}"/><path d="M${v ? -26 : -22} -4 L${v ? -16 : -12} -26 L${v ? 22 : 16} -26 L${v ? 32 : 28} -4 Z" fill="${c}" opacity=".75"/>
+    <circle cx="-24" cy="28" r="10" fill="#1d2633" stroke="#cfd8e6" stroke-width="3"/><circle cx="24" cy="28" r="10" fill="#1d2633" stroke="#cfd8e6" stroke-width="3"/>`;
+  const house = (v, c) => `<rect x="-32" y="-8" width="64" height="52" fill="${c}"/><path d="M-42 -6 L0 ${v ? -50 : -40} L42 -6 Z" fill="${c}" opacity=".7"/><rect x="-8" y="16" width="16" height="28" fill="#05080f" opacity=".6"/>
+    ${v ? '<rect x="14" y="2" width="12" height="12" fill="#05080f" opacity=".5"/>' : ''}`;
+  const kinds = [[tree, ['#3fd6c3', '#58c98a', '#2fb39f', '#7fe0b0', '#46c2a4']], [car, ['#7fb2ec', '#b8a0ff', '#f08f73', '#6fd0ff', '#9aa7bb']], [house, ['#f0c27a', '#f08f73', '#e6a85c', '#d9b98a', '#f5d48f']]];
+  const scatter = [[180,120],[560,420],[330,520],[720,160],[140,400],[460,80],[640,560],[260,300],[780,350],[90,250],[420,250],[600,300],[230,560],[700,470],[360,170]];
+  let n = 0;
+  kinds.forEach(([fn, cols], k) => { for (let i = 0; i < 5; i++){
+    const fx = 1330 + i*100, fy = 105 + k*215, [sx, sy] = scatter[n], s = [.9, 1.1, .75, 1.25, 1][(i+k) % 5];
+    svgAdd(g, `<g transform="translate(${fx} ${fy})"><g class="mv" style="--i:${n};--dx:${sx - fx}px;--dy:${sy - fy}px"><g transform="scale(${s})">${fn(i % 3, cols[i])}</g></g></g>`); n++; } }); })();
+
+// dominoes
+(() => { const g = $('#dominoes'); if (!g) return;
+  const cs = ['#7fb2ec', '#78bce6', '#6fc5dc', '#5fcfd0', '#3fd6c3', '#8cd2a3', '#c3c98a', '#f0c27a'];
+  cs.forEach((c, i) => svgAdd(g, `<rect class="dom" style="--i:${i}" x="${110 + i*72}" y="300" width="24" height="160" rx="4" fill="${c}"/>`));
+  svgAdd(g, `<line x1="20" y1="470" x2="840" y2="470" stroke="#9aa7bb" stroke-width="3"/>
+    <path d="M30 330 H90" stroke="#f0c27a" stroke-width="5" marker-end="url(#ahG)"/>
+    <text x="122" y="520" text-anchor="middle" font-size="40" fill="#7fb2ec" font-family="Georgia,serif" font-style="italic">A</text>
+    <text x="626" y="520" text-anchor="middle" font-size="40" fill="#f0c27a" font-family="Georgia,serif" font-style="italic">B</text>
+    <text x="122" y="560" text-anchor="middle" font-size="22" fill="#8e9bb0">воздействие</text><text x="626" y="560" text-anchor="middle" font-size="22" fill="#8e9bb0">следствие</text>
+    <path d="M170 510 H570" stroke="#5a6578" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#ah)"/>`); })();
+
+// composition graph: chain of primitives
+(() => { const g = $('#compoNodes'); if (!g) return;
+  const N = [['≠', 'Сравнение', COL.B], ['≈', 'Категоризация', COL.T], ['↔', 'Аналогия', COL.P], ['→', 'Причинность', COL.G], ['⇢', 'Прогноз', COL.R]];
+  const xs = [180, 510, 840, 1170, 1500], y = 260;
+  N.forEach(([gl, nm, c], i) => svgAdd(g, `<g class="fo" data-s="0" style="--d:${i}"><rect x="${xs[i] - 140}" y="${y - 42}" width="280" height="84" rx="22" fill="${c}22" stroke="${c}" stroke-width="2.5"/>
+    <text x="${xs[i] - 100}" y="${y + 14}" text-anchor="middle" font-size="40" fill="${c}" font-family="Segoe UI Symbol,Segoe UI,sans-serif">${gl}</text>
+    <text x="${xs[i] + 24}" y="${y + 10}" text-anchor="middle" font-size="27" fill="#e9eef7">${nm}</text></g>`));
+  const edge = (a, b, s, d) => { const p = `M${xs[a] + 142} ${y} H${xs[b] - 146}`;
+    svgAdd(g, `<g class="fo" data-s="${s}" style="--d:${d || 0}"><path d="${p}" stroke="#f0c27a" stroke-width="4" marker-end="url(#ahG)" filter="url(#glow)"/>
+      <circle r="7" fill="#fff"><animateMotion dur="1.2s" repeatCount="indefinite" path="${p}"/></circle></g>`); };
+  edge(0, 1, 2); edge(1, 2, 3); edge(2, 3, 4); edge(3, 4, 4, 3);
+  svgAdd(g, `<g class="fo" data-s="5"><path d="M1500 304 V380" stroke="#f0c27a" stroke-width="4" marker-end="url(#ahG)"/>
+    <rect x="1370" y="388" width="260" height="76" rx="38" fill="rgba(240,194,122,.18)" stroke="#f0c27a" stroke-width="3" filter="url(#glow)"/>
+    <text x="1500" y="436" text-anchor="middle" font-size="30" fill="#fff">Решение</text>
+    <path d="M1370 440 C900 560 260 540 180 304" fill="none" stroke="#9aa7bb" stroke-width="2.5" stroke-dasharray="8 8" marker-end="url(#ah)"/>
+    <text x="760" y="530" text-anchor="middle" font-size="22" fill="#8e9bb0">обратная связь</text></g>`); })();
+
+// perception-action loop nodes
+(() => { const g = $('#loopNodes'); if (!g) return;
+  const icons = {
+    world: '<circle r="26" fill="none" stroke="#7fb2ec" stroke-width="3"/><ellipse rx="11" ry="26" fill="none" stroke="#7fb2ec" stroke-width="2"/><path d="M-26 0 H26 M-22 -13 H22 M-22 13 H22" stroke="#7fb2ec" stroke-width="2"/>',
+    eye: '<path d="M-30 0 Q0 -26 30 0 Q0 26 -30 0 Z" fill="none" stroke="#3fd6c3" stroke-width="3"/><circle r="10" fill="#3fd6c3"/>',
+    rep: [-16, 0, 16].map(x => [-16, 0, 16].map(y => `<circle cx="${x}" cy="${y}" r="${4 + ((x + y + 40) % 3)}" fill="#f0c27a"/>`).join('')).join(''),
+    ops: '<text y="12" text-anchor="middle" font-size="34" fill="#b8a0ff" font-family="Segoe UI Symbol,Segoe UI,sans-serif">≠≈</text>',
+    act: '<path d="M-24 0 H18" stroke="#f08f73" stroke-width="6" stroke-linecap="round"/><path d="M8 -14 L26 0 L8 14" fill="none" stroke="#f08f73" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' };
+  const N = [[-90, 'Мир', 'world', COL.B], [-18, 'Восприятие', 'eye', COL.T], [54, 'Представление', 'rep', COL.G], [126, 'Операции', 'ops', COL.P], [198, 'Действие', 'act', COL.R]];
+  N.forEach(([a, nm, ic, c], i) => { const r = a*Math.PI/180, x = 440 + 290*Math.cos(r), y = 400 + 290*Math.sin(r);
+    const ly = a === -90 ? y - 84 : y + 98;
+    svgAdd(g, `<g class="fo" data-s="1" style="--d:${i*1.5}"><circle cx="${x}" cy="${y}" r="62" fill="#0a1019" stroke="${c}" stroke-width="3" filter="url(#glow)"/>
+      <g transform="translate(${x} ${y})">${icons[ic]}</g><text x="${x}" y="${ly}" text-anchor="middle" font-size="27" fill="#e9eef7">${nm}</text></g>`); }); })();
+
+// three levels: gradient strip and encoded differences
+(() => { const a = $('#lv1'), b = $('#lv2'); if (!a) return;
+  for (let i = 0; i < 36; i++){ const u = i/35; svgAdd(a, `<rect x="${i*30}" y="12" width="30" height="96" fill="rgb(${30 + 160*u|0},${60 + 140*u|0},${110 + 120*u|0})"/>`); }
+  svgAdd(a, `<rect x="0" y="12" width="1080" height="96" fill="none" stroke="rgba(255,255,255,.2)"/><rect class="scanx" x="0" y="12" width="60" height="96" fill="rgba(255,255,255,.18)"><animate attributeName="x" values="0;1020;0" dur="6s" repeatCount="indefinite"/></rect>`);
+  for (let i = 0; i < 12; i++){ const x = 45 + i*90, r = 8 + i*2.6;
+    svgAdd(b, `<circle cx="${x}" cy="68" r="${r}" fill="#3fd6c3" opacity="${.3 + i*.06}"/>`);
+    if (i) svgAdd(b, `<text x="${x - 45}" y="22" text-anchor="middle" font-size="18" fill="#8e9bb0">Δ+</text>`); } })();
+
+// machine vision: rasterised house -> gradient -> structure -> category
+(() => { const W = 24, H = 18, C = 15, ox = 0, oy = 0;
+  const inHouse = (x, y) => { const cx = x + .5, cy = y + .5;
+    if (cx >= 6 && cx <= 18 && cy >= 9 && cy <= 16.5) return (cx >= 10.5 && cx <= 13.5 && cy >= 12) ? .35 : 1;
+    if (cy >= 3 && cy < 9){ const half = (cy - 3)/6*7.5; return Math.abs(cx - 12) <= half ? .8 : 0; } return 0; };
+  const hsh = n => { const v = Math.sin(n*91.7 + 7.3)*43758.5; return v - Math.floor(v); };
+  const I = []; for (let y = 0; y < H; y++){ I.push([]); for (let x = 0; x < W; x++) I[y].push(.16 + .62*inHouse(x, y) + (hsh(x*31 + y*17) - .5)*.12); }
+  const v = (x, y) => I[Math.max(0, Math.min(H-1, y))][Math.max(0, Math.min(W-1, x))];
+  const s1 = $('#cv1'), s2 = $('#cv2'), s3 = $('#cv3'), s4 = $('#cv4'); if (!s1) return;
+  let h1 = '', h2 = '';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const t = I[y][x], gx = v(x+1, y) - v(x-1, y), gy = v(x, y+1) - v(x, y-1), gm = Math.min(1, Math.hypot(gx, gy)*1.6);
+    h1 += `<rect x="${ox + x*C}" y="${oy + y*C}" width="${C - 1}" height="${C - 1}" fill="rgb(${50 + 180*t|0},${58 + 180*t|0},${72 + 175*t|0})"/>`;
+    h2 += `<rect x="${ox + x*C}" y="${oy + y*C}" width="${C - 1}" height="${C - 1}" fill="rgb(${12 + 115*gm|0},${18 + 160*gm|0},${32 + 200*gm|0})"/>`; }
+  s1.innerHTML = h1;
+  s2.innerHTML = h2 + `<g class="scan"><rect x="0" y="0" width="360" height="8" fill="rgba(127,178,236,.55)" filter="url(#glow)"/></g>`;
+  const poly = `M${6*C} ${16.5*C} V${9*C} H${4.5*C} L${12*C} ${3*C} L${19.5*C} ${9*C} H${18*C} V${16.5*C} Z`;
+  const pts = [[6, 16.5], [6, 9], [4.5, 9], [12, 3], [19.5, 9], [18, 9], [18, 16.5]];
+  s3.innerHTML = `<rect width="360" height="270" fill="#0a1019"/><path class="draw" data-s="3" style="--d:3" pathLength="1" d="${poly}" fill="none" stroke="#3fd6c3" stroke-width="4" stroke-linejoin="round"/>`
+    + pts.map(([x, y], i) => `<circle class="fo" data-s="3" style="--d:${4 + i*.5}" cx="${x*C}" cy="${y*C}" r="7" fill="#3fd6c3"/>`).join('');
+  s4.innerHTML = `<rect width="360" height="270" fill="#0a1019"/><path d="${poly}" fill="rgba(184,160,255,.3)" stroke="#b8a0ff" stroke-width="3"/>
+    <rect x="${4*C}" y="${2.2*C}" width="${16.4*C}" height="${15*C}" fill="none" stroke="#f0c27a" stroke-width="3" stroke-dasharray="10 6"/>
+    <rect x="${4*C}" y="${2.2*C - 34}" width="150" height="34" fill="#f0c27a"/><text x="${4*C + 75}" y="${2.2*C - 10}" text-anchor="middle" font-size="22" font-weight="600" fill="#05080f">дом · 0.97</text>`; })();
+
+// neural & hybrid nets
+(() => { const net = (svg, layers, x0, x1, y0, y1, c, small) => { if (!svg) return; let h = ''; const P = [];
+    layers.forEach((n, l) => { const x = x0 + (x1 - x0)*l/(layers.length - 1); P.push([]); for (let i = 0; i < n; i++) P[l].push([x, y0 + (y1 - y0)*(i + .5)/n]); });
+    for (let l = 0; l + 1 < P.length; l++) P[l].forEach(a => P[l+1].forEach(b => { h += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-opacity=".28" stroke-width="1.5"/>`; }));
+    let k = 0;
+    for (let l = 0; l + 1 < P.length; l++) P[l].forEach((a, i) => { const b = P[l+1][(i*2 + l) % P[l+1].length];
+      h += `<circle r="${small ? 4 : 5}" fill="#fff"><animateMotion dur="1.4s" begin="-${(k++*.37 % 1.4).toFixed(2)}s" repeatCount="indefinite" path="M${a[0]} ${a[1]} L${b[0]} ${b[1]}"/></circle>`; });
+    P.forEach(L => L.forEach(([x, y]) => { h += `<circle cx="${x}" cy="${y}" r="${small ? 9 : 13}" fill="#0a1019" stroke="${c}" stroke-width="3"/>`; }));
+    svgAdd(svg, h); };
+  net($('#nnSvg'), [4, 6, 6, 3], 50, 410, 20, 290, COL.T);
+  net($('#hySvg'), [3, 5, 3], 80, 380, 130, 296, COL.T, true); })();
+
+// Semantic Genome glyph row
+(() => { const g = $('#sgGlyphs'); if (!g) return;
+  [['≠', COL.B], ['≈', COL.T], ['→', COL.G], ['↔', COL.P], ['⇢', COL.R]].forEach(([s, c], i) => { const x = 400 + i*200;
+    svgAdd(g, `<rect x="${x - 44}" y="10" width="88" height="88" rx="20" fill="${c}1f" stroke="${c}" stroke-width="2.5"/><text x="${x}" y="72" text-anchor="middle" font-size="50" fill="${c}" font-family="Segoe UI Symbol,Segoe UI,sans-serif">${s}</text>
+      <path d="M${x} 100 C${x} 140 800 130 800 166" fill="none" stroke="${c}" stroke-opacity=".6" stroke-width="2"/>`); }); })();
+
+/* ================= background engine ================= */
+const BG = (() => {
+  const cv = $('#bg'), g = cv.getContext('2d');
+  const N = 340;
+  let W, H, dpr;
+  function resize(){ dpr = Math.min(devicePixelRatio||1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W*dpr; cv.height = H*dpr; cv.style.width = W+'px'; cv.style.height = H+'px'; g.setTransform(dpr,0,0,dpr,0,0); }
+  addEventListener('resize', resize); resize();
+  const R = Math.random, lerp = (a,b,t) => a+(b-a)*t;
+  const hash = n => { const x = Math.sin(n*127.1 + 311.7)*43758.5453; return x - Math.floor(x); };
+  const P = Array.from({length:N}, () => ({ x:R()*innerWidth, y:R()*innerHeight, s1:R(), s2:R(), s3:R(), c:[200,210,230], al:0, grp:-1, k:0 }));
+  const STARS = Array.from({length:220}, () => ({ x:R(), y:R(), r:R()*1.1+.25, a:R()*.35+.06, tw:R()*6.28 }));
+  /* brain silhouette, sampled from a path */
+  const BRAIN = (() => {
+    const p = new Path2D('M230 560 C150 520 140 400 210 340 C220 240 320 180 420 205 C480 140 600 135 660 190 C740 160 840 200 860 290 C930 330 940 440 880 495 C900 570 830 625 750 610 C710 665 620 670 570 635 C500 660 410 650 360 615 C300 630 245 605 230 560 Z');
+    const c = document.createElement('canvas').getContext('2d'); c.lineWidth = 14;
+    const out = []; let guard = 0;
+    while (out.length < 420 && guard++ < 400000){ const x = 120 + R()*840, y = 120 + R()*580; const edge = out.length % 9 < 4;
+      if (edge ? c.isPointInStroke(p, x, y) : (c.isPointInPath(p, x, y) && !c.isPointInStroke(p, x, y))) out.push([(x-540)/800, (y-420)/800]); }
+    return out; })();
+  const rot3 = (x,y,z, ax, ay) => { const cy = Math.cos(ay), sy = Math.sin(ay); let X = x*cy + z*sy, Z = -x*sy + z*cy;
+    const cx = Math.cos(ax), sx = Math.sin(ax); const Y = y*cx - Z*sx; Z = y*sx + Z*cx; return [X, Y, Z]; };
+  const F = {
+    field(k,n,t,o,p){ return [-60 + p.s1*2040 + Math.sin(t*.05 + p.s3*6)*30, -40 + p.s2*1160 + Math.cos(t*.04 + p.s1*6)*24, p.s3, 1]; },
+    cloud(k,n,t,o,p){ const C = o.k || 7, c = k % C; const ccx = o.cx + (hash(c+1)-.5)*o.s*1.7, ccy = o.cy + (hash(c+11)-.5)*o.s*.75;
+      const a = p.s1*6.283 + t*.04*(p.s3-.5), r = Math.sqrt(p.s2)*o.s*.12; return [ccx + Math.cos(a)*r, ccy + Math.sin(a)*r*.8, p.s3, 1]; },
+    globe(k,n,t,o,p){ const y = 1 - 2*(k+.5)/n, r = Math.sqrt(1-y*y), ph = k*2.39996 + t*(o.sp ?? .12);
+      const [X,Y,Z] = rot3(Math.cos(ph)*r, y, Math.sin(ph)*r, .38, 0); const R2 = o.s/2;
+      return [o.cx + X*R2, o.cy + Y*R2, (Z+1)/2, .25 + .75*(Z+1)/2]; },
+    brain(k,n,t,o,p){ const h = BRAIN[k % BRAIN.length]; const b = 1 + Math.sin(t*.7)*.008;
+      return [o.cx + h[0]*o.s*b + Math.sin(t*.6 + p.s1*6)*2, o.cy + h[1]*o.s*b + Math.cos(t*.5 + p.s2*6)*2, .6, 1]; },
+    helix(k,n,t,o,p){ const half = Math.floor(n/2), strand = k % 2, u = Math.floor(k/2)/(half-1);
+      const ang = u*(o.turns || 4.5)*6.283 + t*.6 + strand*Math.PI, Z = Math.cos(ang);
+      return [o.cx + (u-.5)*o.s, o.cy + Math.sin(ang)*(o.h || 110), (Z+1)/2, .3 + .7*(Z+1)/2]; },
+    layers(k,n,t,o,p){ const L = o.L || 6, m = Math.floor(n/L), l = Math.floor(k/m), j = k % m; if (l >= L) return [o.cx, o.cy, .5, 0];
+      const lx = l/(L-1) - .5, wave = Math.max(0, Math.cos((lx - ((t*.28) % 1.6 - .8)) * 5));
+      return [o.cx + lx*o.s, o.cy + ((j+.5)/m - .5)*o.s*.78*(1 - Math.abs(lx)*.35), .6, .35 + .65*wave]; },
+    grid(k,n,t,o,p){ const cols = o.cols || 14, rows = Math.ceil(n/cols), cx = k % cols, cy = Math.floor(k/cols);
+      return [o.cx + (cx/(cols-1) - .5)*o.s, o.cy + (cy/(rows-1) - .5)*o.s*.62, .5, .4 + .6*(.5 + .5*Math.sin(t*1.3 + hash(k)*20))]; },
+    ring(k,n,t,o,p){ const a = k/n*6.283 + t*(o.sp ?? .03); const w = 1 + .03*Math.sin(t*.8 + k);
+      return [o.cx + Math.cos(a)*o.s/2*w, o.cy + Math.sin(a)*o.s*(o.e ?? .4)/2*w, .6, 1]; },
+  };
+  const linkCache = {};
+  function links(f, n, o){ const key = f+':'+n+':'+(o.L||'')+(o.cols||'')+(o.jump||''); if (linkCache[key]) return linkCache[key];
+    const E = [];
+    if (f === 'helix'){ for (let k=0;k+2<n;k++) E.push([k, k+2]); for (let k=0;k+1<n;k+=4) E.push([k, k+1]); }
+    else if (f === 'layers'){ const L = o.L || 6, m = Math.floor(n/L); for (let l=0;l<L-1;l++) for (let j=0;j<m;j++) for (let q=0;q<3;q++){ const jj = Math.floor(hash(l*97+j*13+q*7)*m); E.push([l*m+j, (l+1)*m+jj]); } }
+    else if (f === 'grid'){ const cols = o.cols || 14; for (let k=0;k<n;k++){ if ((k+1) % cols) E.push([k, k+1]); if (k+cols < n) E.push([k, k+cols]); } }
+    else if (f === 'ring'){ const j = o.jump || Math.floor(n*.38); for (let k=0;k<n;k++){ E.push([k, (k+1)%n]); if (k % 3 === 0) E.push([k, (k+j)%n]); } }
+    else return null;
+    return linkCache[key] = E; }
+  const THR = { field:120, cloud:70, globe:0, brain:58 };
+
+  let cfg = { groups:[{f:'field', n:1, c:[160,170,200], a:.5}] }, groups = [];
+  const st = { ga:0 };
+  const pulses = [];
+  function assign(){ groups = []; let i0 = 0; const tot = cfg.groups.reduce((s, q) => s + q.n, 0);
+    cfg.groups.forEach((q, gi) => { const cnt = gi === cfg.groups.length-1 ? N - i0 : Math.round(q.n/tot*N); groups.push({...q, i0, cnt}); i0 += cnt; });
+    groups.forEach((q, gi) => { for (let k=0;k<q.cnt;k++){ const p = P[q.i0+k]; p.grp = gi; p.k = k; } }); }
+  function set(c){ cfg = c; assign(); }
+  function patch(c){ const regroup = !!c.groups; cfg = {...cfg, ...c}; if (regroup) assign(); }
+
+  let last = performance.now();
+  function frame(now){
+    const t = now/1000, dt = Math.min(.05, (now-last)/1000); last = now;
+    const k1 = 1 - Math.pow(1-.045, dt*60), ks = 1 - Math.pow(1-.02, dt*60);
+    g.clearRect(0,0,W,H);
+    for (const s of STARS){ g.fillStyle = `rgba(200,210,235,${s.a*(.6+.4*Math.sin(t*.7+s.tw))})`; g.fillRect(s.x*W, s.y*H, s.r, s.r); }
+    const S = SCALE;
+    st.ga = lerp(st.ga, cfg.glow ? cfg.glow.a : 0, ks*.5);
+    for (const p of P){ const q = groups[p.grp]; if (!q) continue;
+      const [x, y, z, am] = F[q.f](p.k, q.cnt, t, q, p);
+      p.x = lerp(p.x, OX + x*S, k1); p.y = lerp(p.y, OY + y*S, k1); p.z = z;
+      p.al = lerp(p.al, (q.a ?? 1) * am, k1);
+      for (let c=0;c<3;c++) p.c[c] = lerp(p.c[c], q.c[c], k1*.7); }
+    const L = [];
+    groups.forEach(q => { const ex = links(q.f, q.cnt, q);
+      if (ex) ex.forEach(([a,b]) => { if (a < q.cnt && b < q.cnt) L.push([q.i0+a, q.i0+b, q.la ?? 1]); });
+      else { const thr = (q.thr ?? (q.f === 'globe' ? q.s*.17 : THR[q.f])) * S, t2 = thr*thr; if (!thr) return;
+        for (let i=q.i0;i<q.i0+q.cnt;i++){ const a = P[i]; for (let j=i+1;j<q.i0+q.cnt;j++){ const b = P[j], dx = a.x-b.x, dy = a.y-b.y, d2 = dx*dx+dy*dy;
+          if (d2 < t2) L.push([i, j, (q.la ?? 1)*(1 - Math.sqrt(d2)/thr)]); } } } });
+    g.lineWidth = Math.max(.6, S*1.1);
+    for (const [i, j, w] of L){ const a = P[i], b = P[j]; const al = Math.min(a.al, b.al)*w*.32; if (al < .01) continue; const c = a.c;
+      g.strokeStyle = `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${Math.min(.85, al)})`; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+    let spawn = (cfg.pr ?? .6) * dt*60; while (spawn > 0 && L.length){ if (R() < spawn){ const l = L[(R()*L.length)|0]; if (P[l[0]].al > .15) pulses.push({i:l[0], j:l[1], t:0, v:(cfg.pv ?? .022)*(.6+R()*.8), h:R()}); } spawn -= 1; }
+    g.globalCompositeOperation = 'lighter';
+    for (let q=pulses.length-1;q>=0;q--){ const s = pulses[q]; s.t += s.v*dt*60; if (s.t >= 1 || !P[s.i] || !P[s.j]){ pulses.splice(q,1); continue; }
+      const a = P[s.i], b = P[s.j], x = lerp(a.x, b.x, s.t), y = lerp(a.y, b.y, s.t); let c = a.c;
+      if (cfg.multi){ const pal = [[127,178,236],[63,214,195],[240,194,122],[184,160,255],[240,143,115]]; c = pal[(s.h*5)|0]; }
+      const rr = 8*S + 2, gr = g.createRadialGradient(x,y,0,x,y,rr);
+      gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.35, `rgba(${c[0]|0},${c[1]|0},${c[2]|0},.55)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 6.283); g.fill(); }
+    if (pulses.length > 360) pulses.splice(0, pulses.length-360);
+    for (const p of P){ if (p.al < .01) continue;
+      const r = (1.1 + p.s3*1.6 + (p.z||.5)*1.2)*Math.max(.7, S), c = p.c;
+      g.fillStyle = `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${Math.min(1, p.al*.85)})`;
+      g.beginPath(); g.arc(p.x, p.y, r, 0, 6.283); g.fill(); }
+    if (st.ga > .01){ const o = cfg.glow || cfg.glowLast || {x:960,y:540,r:900}; cfg.glowLast = o; const x = OX + o.x*S, y = OY + o.y*S, rr = o.r*S;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, `rgba(220,240,255,${.2*st.ga})`); gr.addColorStop(.5, `rgba(140,200,230,${.07*st.ga})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    g.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return { set, patch };
+})();
+
+/* ================= scenes: what the background does on each slide ================= */
+const C = { B:[127,178,236], T:[63,214,195], G:[240,194,122], P:[184,160,255], R:[240,143,115], dust:[110,125,155], white:[225,232,245] };
+const dust = (n=.3, a=.32) => ({f:'field', n, c:C.dust, a});
+const SC = [
+  /* 1 */ { groups:[{f:'cloud', n:.7, cx:960, cy:540, s:1300, c:C.B, a:.3, k:12}, dust()], pr:.5, mus:.25, multi:true },
+  /* 2 */ { groups:[{f:'brain', n:.72, cx:960, cy:560, s:1050, c:C.P, a:.5}, dust(.28)], pr:1.4, multi:true, mus:.35 },
+  /* 3 */ { groups:[{f:'ring', n:.6, cx:960, cy:540, s:1300, e:.5, c:C.B, a:.45}, dust(.4)], pr:.6, mus:.3, hold:1.6 },
+  /* 4 */ { groups:[{f:'cloud', n:.7, cx:960, cy:560, s:1250, c:C.T, a:.25, k:9}, dust()], pr:.4, mus:.32 },
+  /* 5 */ { groups:[{f:'layers', n:.7, cx:960, cy:620, s:1500, L:8, c:C.G, a:.3}, dust(.3)], pr:1, pv:.03, mus:.35 },
+  /* 6 */ { groups:[{f:'grid', n:.6, cx:960, cy:620, s:1700, cols:18, c:C.P, a:.22}, dust(.4)], pr:.5, mus:.38 },
+  /* 7 */ { groups:[{f:'ring', n:.6, cx:960, cy:540, s:1300, e:.5, c:C.T, a:.45}, dust(.4)], pr:.8, mus:.36, hold:1.6 },
+  /* 8 */ { groups:[{f:'cloud', n:.6, cx:1420, cy:540, s:800, c:C.B, a:.25, k:5}, dust(.4)], pr:.4, mus:.38 },
+  /* 9 */ { groups:[{f:'cloud', n:.7, cx:960, cy:560, s:1300, c:C.T, a:.22, k:14}, dust(.3)], pr:.4, mus:.4 },
+  /* 10 */ { groups:[{f:'cloud', n:.6, cx:1400, cy:540, s:900, c:C.G, a:.22, k:6}, dust(.4)], pr:.5, mus:.4 },
+  /* 11 */ { groups:[{f:'cloud', n:.7, cx:960, cy:560, s:1300, c:C.P, a:.22, k:10}, dust(.3)], pr:.5, mus:.42 },
+  /* 12 */ { groups:[{f:'field', n:1, c:C.T, a:.28}], pr:.4, mus:.42 },
+  /* 13 */ { groups:[{f:'layers', n:.7, cx:960, cy:560, s:1600, L:5, c:C.B, a:.22}, dust(.3)], pr:1.2, pv:.03, multi:true, mus:.45 },
+  /* 14 */ { groups:[{f:'ring', n:.6, cx:960, cy:540, s:1300, e:.5, c:C.G, a:.45}, dust(.4)], pr:1, mus:.42, hold:1.6 },
+  /* 15 */ { groups:[{f:'layers', n:.72, cx:960, cy:560, s:1700, L:7, c:C.G, a:.2}, dust(.28)], pr:1.6, pv:.03, multi:true, mus:.48 },
+  /* 16 */ { groups:[{f:'field', n:1, c:C.G, a:.25}], pr:.3, mus:.45 },
+  /* 17 */ { groups:[{f:'cloud', n:.7, cx:960, cy:560, s:1400, c:C.B, a:.2, k:12}, dust(.3)], pr:.5, multi:true, mus:.48 },
+  /* 18 */ { groups:[{f:'field', n:1, c:C.B, a:.25}], pr:.3, mus:.45 },
+  /* 19 */ { groups:[{f:'ring', n:.6, cx:960, cy:540, s:1300, e:.5, c:C.P, a:.45}, dust(.4)], pr:1, mus:.45, hold:1.6 },
+  /* 20 */ { groups:[{f:'globe', n:.6, cx:1400, cy:540, s:300, c:C.B, a:.35}, dust(.4)], pr:.6, mus:.5 },
+  /* 21 */ { groups:[{f:'grid', n:.65, cx:960, cy:560, s:1800, cols:20, c:C.T, a:.2}, dust(.35)], pr:.8, mus:.5 },
+  /* 22 */ { groups:[{f:'layers', n:.7, cx:960, cy:580, s:1700, L:6, c:C.T, a:.22}, dust(.3)], pr:2, pv:.035, mus:.52 },
+  /* 23 */ { groups:[{f:'ring', n:.6, cx:960, cy:540, s:1300, e:.5, c:C.R, a:.45}, dust(.4)], pr:1.2, mus:.52, hold:1.6 },
+  /* 24 */ { groups:[{f:'cloud', n:.7, cx:960, cy:560, s:1400, c:C.G, a:.2, k:6}, dust(.3)], pr:.8, multi:true, mus:.55 },
+  /* 25 */ { groups:[{f:'helix', n:.6, cx:960, cy:960, s:1700, h:70, turns:5, c:C.P, a:.55}, dust(.4)], pr:1.4, multi:true, mus:.6 },
+  /* 26 */ { groups:[{f:'ring', n:.72, cx:960, cy:540, s:1650, e:.62, c:C.T, a:.4, jump:11}, dust(.28)], pr:2.2, pv:.03, multi:true, glow:{x:960, y:540, r:900, a:.5}, mus:.7, hold:3.5 },
+  /* 27 */ { groups:[{f:'brain', n:.7, cx:960, cy:560, s:1150, c:C.P, a:.22}, dust(.3)], pr:1.2, multi:true, mus:.75, hold:4,
+           at:{9:{groups:[{f:'brain', n:.72, cx:960, cy:560, s:1150, c:C.G, a:.55}, dust(.28)], pr:2.6, glow:{x:960, y:560, r:900, a:.6}}} },
+  /* 28 */ { groups:[{f:'brain', n:.72, cx:960, cy:560, s:1150, c:C.white, a:.25}, dust(.3)], pr:1, multi:true, glow:{x:960, y:540, r:1100, a:.6}, mus:.8, hold:9999 },
+];
+
+/* ================= ambient music (Web Audio, generated live) ================= */
+const Music = {
+  ctx:null, on:false, vol:.55, lvl:.3, ducked:false,
+  mtof(m){ return 440*Math.pow(2, (m-69)/12); },
+  init(){
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const ctx = this.ctx = new AC();
+    this.master = ctx.createGain(); this.master.gain.value = 0;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
+    this.master.connect(comp); comp.connect(ctx.destination);
+    const rev = this.rev = ctx.createConvolver(); rev.buffer = this.impulse(6);
+    const wet = ctx.createGain(); wet.gain.value = .85; rev.connect(wet); wet.connect(this.master);
+    this.dry = ctx.createGain(); this.dry.gain.value = .4; this.dry.connect(this.master);
+    const lp = this.lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = .7;
+    lp.connect(this.dry); lp.connect(rev);
+    const lfo = ctx.createOscillator(); lfo.frequency.value = .045; const lg = ctx.createGain(); lg.gain.value = 360; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    this.bells = ctx.createGain(); this.bells.connect(rev); const bd = ctx.createGain(); bd.gain.value = .3; this.bells.connect(bd); bd.connect(this.dry);
+    [[41, .055], [48, .022]].forEach(([m, a]) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = this.mtof(m); const og = ctx.createGain(); og.gain.value = a; o.connect(og); og.connect(lp); o.start(); });
+    const nb = ctx.createBuffer(1, ctx.sampleRate*4, ctx.sampleRate), nd = nb.getChannelData(0); for (let i=0;i<nd.length;i++) nd[i] = Math.random()*2-1;
+    const ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true; const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 800; nf.Q.value = .6;
+    const ng = ctx.createGain(); ng.gain.value = .008; ns.connect(nf); nf.connect(ng); ng.connect(rev); ns.start();
+    const nl = ctx.createOscillator(); nl.frequency.value = .025; const nlg = ctx.createGain(); nlg.gain.value = 350; nl.connect(nlg); nlg.connect(nf.frequency); nl.start();
+    this.ci = 0; this.nextChord = ctx.currentTime + .2; this.nextBell = ctx.currentTime + 4; this.nextArp = ctx.currentTime + 1; this.ai = 0;
+    setInterval(() => this.tick(), 150);
+  },
+  // Fmaj9 – Dm9 – B♭maj7(#11) – Gm9/C : calm, curious, slightly open
+  chords: [[41,53,57,60,64,67],[38,50,57,60,64,69],[46,53,57,62,64,69],[36,55,58,62,65,69]],
+  bellNotes: [72,74,77,79,81,84,86,89],
+  impulse(sec){ const ctx = this.ctx, len = ctx.sampleRate*sec, b = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch=0;ch<2;ch++){ const d = b.getChannelData(ch); for (let i=0;i<len;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len, 2.4); } return b; },
+  tick(){ if (!this.ctx) return; const now = this.ctx.currentTime, L = this.lvl;
+    if (now + 1 > this.nextChord){ this.pad(this.chords[this.ci % this.chords.length], this.nextChord, 15); this.ci++; this.nextChord += 11; }
+    if (now + .5 > this.nextBell){ this.bell(this.nextBell); this.nextBell += (2 + Math.random()*5) * (1.3 - L*.6); }
+    if (L > .45){ while (now + .5 > this.nextArp){ const ch = this.chords[(this.ci + 3) % this.chords.length], seq = [ch[2]+12, ch[3]+12, ch[4]+12, ch[5]+12, ch[4]+12, ch[3]+12];
+        this.pluck(this.mtof(seq[this.ai % seq.length]), this.nextArp, (L-.45)*.065); this.ai++; this.nextArp += L > .7 ? .32 : .44; } }
+    else this.nextArp = now + .5; },
+  pad(notes, t0, dur){ const ctx = this.ctx, up = this.lvl > .7;
+    (up ? notes.concat(notes.slice(3).map(m => m+12)) : notes).forEach((m, idx) => { const f = this.mtof(m), g = ctx.createGain(), lvl = idx === 0 ? .05 : (idx >= 6 ? .012 : .025);
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(lvl, t0+4.5); g.gain.setValueAtTime(lvl, t0+dur-5.5); g.gain.linearRampToValueAtTime(0, t0+dur);
+      const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pan){ pan.pan.value = (Math.random()*2-1)*.6; g.connect(pan); pan.connect(this.lp); } else g.connect(this.lp);
+      (idx === 0 ? [0] : [-6, 6]).forEach(cents => { const o = ctx.createOscillator(); o.type = idx === 0 ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = cents; o.connect(g); o.start(t0); o.stop(t0+dur+.2); }); }); },
+  bell(t0){ const ctx = this.ctx, f = this.mtof(this.bellNotes[(Math.random()*this.bellNotes.length)|0]);
+    const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.042, t0+.02); g.gain.exponentialRampToValueAtTime(.0001, t0+6);
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pan){ pan.pan.value = Math.random()*1.6-.8; g.connect(pan); pan.connect(this.bells); } else g.connect(this.bells);
+    [[1,1],[2.76,.22],[5.4,.07]].forEach(([r, a]) => { const o = ctx.createOscillator(); o.frequency.value = f*r; const og = ctx.createGain(); og.gain.value = a; o.connect(og); og.connect(g); o.start(t0); o.stop(t0+6.2); }); },
+  pluck(f, t0, a){ const ctx = this.ctx, g = ctx.createGain(); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(a, t0+.01); g.gain.exponentialRampToValueAtTime(.0001, t0+1.6);
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(this.bells); o.start(t0); o.stop(t0+1.7); },
+  target(){ return this.on ? this.vol * (this.ducked ? .5 : 1) * (.7 + .4*this.lvl) : 0; },
+  apply(tc){ if (!this.ctx) return; const now = this.ctx.currentTime; this.master.gain.cancelScheduledValues(now); this.master.gain.setTargetAtTime(this.target(), now, tc);
+    this.lp.frequency.setTargetAtTime(650 + 1700*this.lvl, now, 3); },
+  level(v){ this.lvl = v; this.apply(2.5); },
+  duck(d){ if (this.ducked === d) return; this.ducked = d; this.apply(d ? .8 : 2); },
+  start(){ if (!this.ctx) this.init(); if (!this.ctx) return; this.ctx.resume(); this.on = true; this.apply(2.5); ui.icons(); },
+  stop(){ if (!this.ctx) return; this.on = false; this.apply(.6); ui.icons(); },
+  toggle(){ this.on ? this.stop() : this.start(); },
+  volume(d){ this.vol = Math.min(1, Math.max(.05, this.vol + d)); this.apply(.3); ui.toast('Громкость музыки ' + Math.round(this.vol*100) + ' %'); }
+};
+
+/* ================= narration: drives reveals and auto-advance ================= */
+const slides = [...document.querySelectorAll('.slide')];
+const NARR = window.NARR || {};
+let cur = -1, started = false;
+const ui = {
+  icons(){ $('#music').classList.toggle('on', Music.on); $('#voice').classList.toggle('on', Narr.on); $('#captions').classList.toggle('on', Cap.on); },
+  toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(ui._t); ui._t = setTimeout(() => t.classList.remove('show'), 1500); }
+};
+const Cap = { on:false, set(txt){ const c = $('#cap'); c.textContent = txt || ''; c.classList.toggle('show', this.on && !!txt); },
+  toggle(){ this.on = !this.on; this.set($('#cap').textContent); ui.icons(); ui.toast(this.on ? 'Субтитры включены' : 'Субтитры выключены'); } };
+const Narr = {
+  el: new Audio(), on:true, paused:false, i:-1, k:-1, d:null, vt:0, started:false, done:false, mode:'virtual',
+  load(i){ this.i = i; this.k = -1; this.done = false; this.started = false; this.vt = -1.0;
+    this.el.pause(); this.d = NARR[i+1] || null; Music.duck(false); Cap.set('');
+    this.mode = this.on && this.d ? 'audio' : 'virtual';
+    if (this.mode === 'audio'){ this.el.src = 'voice/' + String(i+1).padStart(2, '0') + '.mp3'; this.el.load(); } },
+  time(){ return this.mode === 'audio' && this.started ? this.el.currentTime : this.vt; },
+  tick(dt){ if (cur < 0 || this.paused) return;
+    if (this.mode === 'audio' && !this.started){ this.vt += dt; if (this.vt >= 0){ this.started = true;
+        this.el.play().then(() => Music.duck(true)).catch(() => { this.mode = 'virtual'; this.vt = 0; }); } }
+    else if (this.mode === 'virtual') this.vt += dt;
+    const t = this.time(), marks = this.d ? this.d.s : [];
+    while (this.k+1 < marks.length && marks[this.k+1].t <= t + .05){ this.k++; fire(this.k, marks[this.k].text); }
+    if (!this.d && this.k < 0 && t >= 0){ this.k = 0; fire(0, ''); }
+    const dur = this.d ? this.d.dur : 0;
+    const ended = this.mode === 'audio' ? (this.started && this.el.ended) : t >= dur;
+    if (ended && !this.done){ this.done = true; Music.duck(false); setTimeout(() => { if (Narr.i === cur && Narr.done) Cap.set(''); }, 1200); Auto.after(SC[cur].hold ?? 2.4); } },
+  pause(){ this.paused = true; this.el.pause(); Music.duck(false); Auto.cancel(); },
+  resume(){ this.paused = false; if (this.mode === 'audio' && this.started && !this.el.ended) this.el.play().then(() => Music.duck(true)).catch(() => {});
+    if (this.done) Auto.after(1.2); },
+  toggle(){ this.on = !this.on; ui.icons(); ui.toast(this.on ? 'Голос включён' : 'Голос выключен');
+    if (!this.on && this.mode === 'audio'){ const t = this.time(); this.el.pause(); this.mode = 'virtual'; this.vt = t; Music.duck(false); }
+    else if (this.on && this.d && !this.done && this.mode === 'virtual'){ const t = Math.max(0, this.vt); this.mode = 'audio'; this.started = true;
+      this.el.src = 'voice/' + String(this.i+1).padStart(2, '0') + '.mp3'; this.el.currentTime = t; if (!this.paused) this.el.play().then(() => Music.duck(true)).catch(() => {}); } }
+};
+Narr.el.addEventListener('error', () => { if (Narr.mode === 'audio'){ Narr.mode = 'virtual'; Narr.vt = Math.max(0, Narr.vt); } });
+function fire(k, text){ const s = slides[cur];
+  s.querySelectorAll(`[data-s="${k}"]`).forEach(e => e.classList.add('on'));
+  s.querySelectorAll('[data-u]').forEach(e => { if (+e.dataset.u <= k) e.classList.add('off'); });
+  s.querySelectorAll(`[data-a="${k}"]`).forEach(e => e.classList.add('go'));
+  const at = SC[cur].at && SC[cur].at[k]; if (at) BG.patch(at);
+  Cap.set(text); }
+// debug / preview: show the slide in its final state
+function reveal(n, upto = 99){ go(n); const s = slides[n]; for (let k = 0; k <= upto; k++){
+  s.querySelectorAll(`[data-s="${k}"]`).forEach(e => e.classList.add('on')); s.querySelectorAll(`[data-a="${k}"]`).forEach(e => e.classList.add('go'));
+  s.querySelectorAll('[data-u]').forEach(e => { if (+e.dataset.u <= k) e.classList.add('off'); }); } }
+
+/* ================= navigation ================= */
+const Auto = { on:true, t:null,
+  after(sec){ clearTimeout(this.t); if (!this.on || Narr.paused || cur >= slides.length-1) return; this.t = setTimeout(() => go(cur+1), sec*1000); },
+  cancel(){ clearTimeout(this.t); },
+  toggle(){ this.on = !this.on; ui.toast(this.on ? 'Автопоказ включён' : 'Автопоказ выключен'); if (this.on && Narr.done) this.after(1.5); else if (!this.on) this.cancel(); } };
+function go(n){
+  n = Math.max(0, Math.min(slides.length-1, n)); if (n === cur) return;
+  Auto.cancel();
+  slides.forEach((s, i) => { s.classList.toggle('active', i === n); s.classList.toggle('past', i < n); });
+  const s = slides[n];
+  s.querySelectorAll('[data-s]').forEach(e => e.classList.remove('on', 'off'));
+  s.querySelectorAll('[data-a]').forEach(e => e.classList.remove('go'));
+  cur = n;
+  const sc = SC[n] || SC[SC.length-1]; BG.set({...sc}); Music.level(sc.mus ?? .4);
+  if (Narr.paused){ Narr.paused = false; }
+  Narr.load(n);
+  $('#bar').style.width = ((n+1)/slides.length*100) + '%';
+  $('#pageno').textContent = String(n+1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+  history.replaceState(null, '', '#' + (n+1));
+}
+const next = () => go(cur+1), prev = () => go(cur-1);
+function togglePause(){ if (Narr.paused){ Narr.resume(); ui.toast('▶'); } else { Narr.pause(); ui.toast('Пауза'); } }
+(() => { let last = performance.now(); const loop = now => { Narr.tick(Math.min(.1, (now-last)/1000)); last = now; requestAnimationFrame(loop); }; requestAnimationFrame(loop); })();
+
+function begin(){ if (started) return; started = true;
+  $('#start').classList.add('hide'); Music.start();
+  try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch(e){}
+  const q = new URLSearchParams(location.search);
+  if (q.get('auto') === '0') Auto.on = false;
+  if (q.get('voice') === '0') Narr.on = false;
+  if (q.get('cc') === '1') Cap.on = true;
+  ui.icons();
+  const h = parseInt(location.hash.slice(1)); go(isNaN(h) ? 0 : h-1); }
+
+addEventListener('keydown', e => {
+  if (!started){ if (['Enter','Space','ArrowRight','PageDown','KeyF'].includes(e.code)){ e.preventDefault(); begin(); } return; }
+  switch (e.code){
+    case 'ArrowRight': case 'PageDown': case 'Enter': case 'ArrowDown': e.preventDefault(); next(); break;
+    case 'ArrowLeft': case 'PageUp': case 'Backspace': case 'ArrowUp': e.preventDefault(); prev(); break;
+    case 'Space': e.preventDefault(); togglePause(); break;
+    case 'Home': go(0); break; case 'End': go(slides.length-1); break;
+    case 'KeyF': if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); break;
+    case 'KeyM': Music.toggle(); ui.toast(Music.on ? 'Музыка включена' : 'Музыка выключена'); break;
+    case 'KeyV': Narr.toggle(); break;
+    case 'KeyC': Cap.toggle(); break;
+    case 'KeyA': Auto.toggle(); break;
+    case 'Equal': case 'NumpadAdd': Music.volume(+.1); break;
+    case 'Minus': case 'NumpadSubtract': Music.volume(-.1); break;
+  }
+});
+$('#start').addEventListener('click', begin);
+$('#music').addEventListener('click', e => { e.stopPropagation(); Music.toggle(); });
+$('#voice').addEventListener('click', e => { e.stopPropagation(); Narr.toggle(); });
+$('#captions').addEventListener('click', e => { e.stopPropagation(); Cap.toggle(); });
+addEventListener('click', e => { if (started && !e.target.closest('#start, #icons')) next(); });
+addEventListener('contextmenu', e => { if (started){ e.preventDefault(); prev(); } });
+BG.set({ groups:[{f:'brain', n:.7, cx:960, cy:560, s:1050, c:C.P, a:.45}, dust(.3)], pr:.8, multi:true });
+</script>
+</body>
+</html>
