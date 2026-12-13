@@ -30,6 +30,9 @@
   @keyframes rise{from{opacity:0;transform:translateY(24px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
   @keyframes fade{to{opacity:1}}
   .links{position:fixed;top:22px;right:24px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+  .links.left{right:auto;left:24px;align-items:flex-start}
+  .corner.kb .dot{background:linear-gradient(135deg,#6fd8ff,#2f6feb)}
+  @media (max-width:640px){.links.left{top:auto;bottom:56px;left:50%;transform:translateX(-50%)}}
   .corner{display:flex;align-items:center;gap:10px;padding:10px 16px 10px 14px;border-radius:999px;
     color:var(--ink);text-decoration:none;font-size:14px;letter-spacing:.04em;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);
     backdrop-filter:blur(8px);transition:border-color .3s, background .3s, transform .3s;opacity:0;animation:fade .8s ease 1.6s forwards}
@@ -54,6 +57,10 @@
   <a class="corner" href="https://graytag.github.io/evolutionary-front/" title="Presentation"><span class="dot"></span>Evolutionary Front <span class="arr">↗</span></a>
   <a class="corner" href="https://graytag.github.io/cognitive-primitives/" title="Presentation"><span class="dot"></span>Cognitive Primitives <span class="arr">↗</span></a>
   <a class="corner" href="https://graytag.github.io/human-in-ai-era/" title="Film"><span class="dot"></span>Human in the AI Era <span class="arr">↗</span></a>
+</nav>
+
+<nav class="links left">
+  <a class="corner kb" href="https://graytag.github.io/knowledge-base/" title="Knowledge Base"><span class="dot"></span>Knowledge Base <span class="arr">↗</span></a>
 </nav>
 
 <main>
